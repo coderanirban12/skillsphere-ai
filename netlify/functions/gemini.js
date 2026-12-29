@@ -4,7 +4,7 @@ exports.handler = async function (event) {
   }
 
   try {
-    const { prompt } = JSON.parse(event.body);
+    const { prompt } = JSON.parse(event.body || "{}");
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
@@ -14,7 +14,7 @@ exports.handler = async function (event) {
       };
     }
 
-    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
     let lastData = null;
 
     for (const model of models) {
