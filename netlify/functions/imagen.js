@@ -14,7 +14,7 @@ exports.handler = async function (event) {
       };
     }
 
-    const url = `https://googleapis.com{apiKey}`;
+    const url = "https://googleapis.com" + apiKey;
 
     const response = await fetch(url, {
       method: "POST",
@@ -41,7 +41,7 @@ exports.handler = async function (event) {
       return {
         statusCode: 400,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ error: data.error ? data.error.message : "Could not generate image from Google Imagen." })
+        body: JSON.stringify({ error: data.error ? data.error.message : "Could not generate image." })
       };
     }
   } catch (error) {
@@ -52,4 +52,3 @@ exports.handler = async function (event) {
     };
   }
 };
-
