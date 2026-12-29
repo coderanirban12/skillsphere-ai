@@ -14,7 +14,9 @@ exports.handler = async function (event) {
       };
     }
 
-    const url = "https://googleapis.com" + apiKey;
+    const host = "https://googleapis.com";
+    const endpoint = "/v1beta/models/imagen-3.0-generate-002:predict?key=";
+    const url = host + endpoint + apiKey;
 
     const response = await fetch(url, {
       method: "POST",
