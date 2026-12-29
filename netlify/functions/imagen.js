@@ -11,19 +11,18 @@ exports.handler = async function (event) {
       return { statusCode: 500, body: JSON.stringify({ error: 'HF_API_KEY missing' }) };
     }
 
-    const response = await fetch(
-      'https://huggingface.co',
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${hfKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          inputs: `${prompt}, cinematic lighting, ultra detailed, high quality, no text watermark`,
-        }),
-      }
-    );
+    const hfUrl = 'https://huggingface.co';
+
+    const response = await fetch(hfUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${hfKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        inputs: `${prompt}, realistic, high quality, cinematic lighting, no watermark`,
+      }),
+    });
 
     if (!response.ok) {
       const errText = await response.text();
