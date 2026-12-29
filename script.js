@@ -74,13 +74,14 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   ১. প্রম্পট অনুযায়ী AI ছবি তৈরি (NETLIFY FUNCTION + FALLBACK)
+   ১. প্রম্পট অনুযায়ী AI ছবি তৈরি (HUGGING FACE + SMART PHOTO BACKUP)
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   let w = 768, h = 768;
   if (aspectRatio === '16:9') { w = 1024; h = 576; }
   if (aspectRatio === '9:16') { w = 576; h = 1024; }
 
+  // ১. প্রথমে আপনার Netlify + Hugging Face AI চেষ্টা করবে
   try {
     const response = await fetch('/.netlify/functions/imagen', {
       method: 'POST',
@@ -95,25 +96,12 @@ async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
       const data = await response.json();
       if (data && data.imageUrl) return data.imageUrl;
     }
-  } catch (e) {
-    console.error("Imagen Function Error:", e);
-  }
+  } catch (e) {}
 
-  // ব্যাকআপ ক্যানভাস (যদি সার্ভার রেসপন্স না করে)
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, w, h);
-  grad.addColorStop(0, '#0f172a');
-  grad.addColorStop(1, '#1e3a8a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 26px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText((promptText || 'AI VISUAL').substring(0, 36).toUpperCase(), w / 2, h / 2);
-  return canvas.toDataURL('image/jpeg');
+  // ২. ব্যাকআপ: Hugging Face ব্যস্ত থাকলে সরাসরি প্রম্পট অনুযায়ী আসল ছবি আনবে
+  const cleanPrompt = encodeURIComponent(promptText + ', realistic photography, high detail');
+  const uniqueSeed = Date.now() + Math.floor(Math.random() * 10000);
+  return 'https://pollinations.ai' + cleanPrompt + '?width=' + w + '&height=' + h + '&seed=' + uniqueSeed + '&model=turbo&nologo=true';
 }
 
 /* =========================================================
@@ -940,7 +928,6 @@ async function generateStandaloneAiImage() {
   if (loader) loader.style.display = 'block';
   if (resultBox) resultBox.innerHTML = '';
 
-  // বাংলা বা বাংলিশ প্রম্পট হলে Gemini দিয়ে ইংরেজিতে অনুবাদ করে নেওয়া
   let finalEnglishPrompt = prompt;
   const transData = await callGeminiAPI(`Translate and expand this image prompt into a detailed, vivid English AI art prompt (15-25 words only, no extra commentary): "${prompt}"`);
   if (transData && transData.candidates && transData.candidates[0]) {
