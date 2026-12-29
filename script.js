@@ -9,11 +9,22 @@ let isPlaying = false;
 let isPaused = false;
 let currentPlaySceneIndex = 0;
 let activePlaybackInterval = null;
+let sceneTimeoutId = null;
+
+let customVoiceBlob = null;
 let customVoiceBlobUrl = null;
 let customVoiceAudio = null;
 let mediaRecorderVoice = null;
 let voiceChunks = [];
 let isRecordingVoice = false;
+
+// Preload browser speech synthesis voices
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
+  };
+}
 
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
@@ -137,7 +148,7 @@ function copyMentorOutput() {
   alert('Lesson copied to clipboard!');
 }
 
-// Fixed Pollinations Image URL Builder
+// FIXED Pollinations Image URL Builder (With /prompt/ path)
 function buildPollinationsUrl(prompt, width, height) {
   const cleanPrompt = prompt + ', cinematic lighting, high resolution, clean composition, no text, no watermark, no logo';
   const encoded = encodeURIComponent(cleanPrompt);
@@ -174,10 +185,15 @@ function setupVideoCanvasDimensions() {
   }
 }
 
-// Record User's Own Voice via Microphone
+// FIXED: Record User's Own Voice via Microphone
 async function toggleVoiceRecording() {
   const btn = document.getElementById('record-voice-btn');
   const statusSpan = document.getElementById('voice-record-status');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Microphone recording requires HTTPS or localhost.');
+    return;
+  }
 
   if (!isRecordingVoice) {
     try {
@@ -186,28 +202,34 @@ async function toggleVoiceRecording() {
       voiceChunks = [];
 
       mediaRecorderVoice.ondataavailable = (e) => {
-        if (e.data.size > 0) voiceChunks.push(e.data);
+        if (e.data && e.data.size > 0) {
+          voiceChunks.push(e.data);
+        }
       };
 
       mediaRecorderVoice.onstop = () => {
-        const blob = new Blob(voiceChunks, { type: 'audio/webm' });
-        customVoiceBlobUrl = URL.createObjectURL(blob);
+        customVoiceBlob = new Blob(voiceChunks, { type: 'audio/webm' });
+        if (customVoiceBlobUrl) URL.revokeObjectURL(customVoiceBlobUrl);
+        customVoiceBlobUrl = URL.createObjectURL(customVoiceBlob);
         customVoiceAudio = new Audio(customVoiceBlobUrl);
-        statusSpan.innerText = '✅ Custom Voice Recorded! (Will play with your video)';
+        customVoiceAudio.preload = 'auto';
+        statusSpan.innerText = '✅ Own Voice Saved! Click Play to hear it with your video.';
         stream.getTracks().forEach(track => track.stop());
       };
 
-      mediaRecorderVoice.start();
+      mediaRecorderVoice.start(200);
       isRecordingVoice = true;
       btn.innerText = '⏹️ Stop Recording';
       btn.style.backgroundColor = '#ef4444';
       btn.style.color = '#ffffff';
-      statusSpan.innerText = '🔴 Recording your voice... Speak now!';
+      statusSpan.innerText = '🔴 Recording... Speak into your mic now!';
     } catch (err) {
-      alert('Microphone permission denied or not available: ' + err.message);
+      alert('Please allow microphone access in your browser: ' + err.message);
     }
   } else {
-    mediaRecorderVoice.stop();
+    if (mediaRecorderVoice && mediaRecorderVoice.state !== 'inactive') {
+      mediaRecorderVoice.stop();
+    }
     isRecordingVoice = false;
     btn.innerText = '🎤 Re-Record Voice';
     btn.style.backgroundColor = '';
@@ -235,8 +257,8 @@ async function createAutoShorts() {
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
   else if (selectedDurationSeconds === 60) sceneCount = 6;
-  else if (selectedDurationSeconds === 180) sceneCount = 9;
-  else if (selectedDurationSeconds === 300) sceneCount = 12;
+  else if (selectedDurationSeconds === 180) sceneCount = 8;
+  else if (selectedDurationSeconds === 300) sceneCount = 10;
 
   const statusBox = document.getElementById('auto-status');
   const statusText = document.getElementById('status-text');
@@ -249,7 +271,7 @@ async function createAutoShorts() {
   statusText.innerText = '⏳ Step 1/3: Writing ' + sceneCount + ' visual scenes for "' + topic + '"...';
 
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
-  const wordsPerScene = selectedDurationSeconds >= 60 ? 20 : 12;
+  const wordsPerScene = selectedDurationSeconds >= 60 ? 18 : 11;
 
   const safePrompt = `Create a ${sceneCount}-scene visual video script specifically about: "${topic}".
 Write exactly ${sceneCount} lines. Each line must follow this exact format:
@@ -336,14 +358,14 @@ async function handleUserMediaUpload(event) {
       const videoEl = await loadVideoClipAsync(objectUrl);
       generatedScenes.push({
         type: 'video',
-        subtitle: 'Clip ' + (i + 1) + ': Add your caption here',
+        subtitle: 'Clip ' + (i + 1) + ': Write caption or AI voice text here',
         media: videoEl
       });
     } else if (file.type.startsWith('image/')) {
       const imgEl = await loadImageAsync(objectUrl, 540, 960);
       generatedScenes.push({
         type: 'image',
-        subtitle: 'Scene ' + (i + 1) + ': Add your caption here',
+        subtitle: 'Scene ' + (i + 1) + ': Write caption or AI voice text here',
         media: imgEl
       });
     }
@@ -495,7 +517,7 @@ function drawSceneOnCanvas(sceneIndex, zoomScale) {
   }
 }
 
-// Play / Pause / Stop Controls for Video Preview
+// FIXED: Reliable AI Voice + Custom Recorded Voice + Play/Pause/Stop
 function togglePlayPauseVideo() {
   if (generatedScenes.length === 0) return;
   const playBtn = document.getElementById('play-pause-btn');
@@ -506,14 +528,16 @@ function togglePlayPauseVideo() {
     playBtn.innerText = '⏸️ Pause';
 
     if (customVoiceAudio) {
-      customVoiceAudio.play();
+      customVoiceAudio.currentTime = 0;
+      customVoiceAudio.play().catch(err => console.log('Audio play error:', err));
     }
     playSceneSequence(currentPlaySceneIndex);
   } else if (!isPaused) {
     isPaused = true;
     playBtn.innerText = '▶️ Resume';
     clearInterval(activePlaybackInterval);
-    window.speechSynthesis.pause();
+    clearTimeout(sceneTimeoutId);
+    if ('speechSynthesis' in window) window.speechSynthesis.pause();
     if (customVoiceAudio) customVoiceAudio.pause();
     generatedScenes.forEach(s => { if (s.type === 'video') s.media.pause(); });
   } else {
@@ -521,7 +545,7 @@ function togglePlayPauseVideo() {
     playBtn.innerText = '⏸️ Pause';
     if (customVoiceAudio) {
       customVoiceAudio.play();
-    } else {
+    } else if ('speechSynthesis' in window && window.speechSynthesis.paused) {
       window.speechSynthesis.resume();
     }
     playSceneSequence(currentPlaySceneIndex);
@@ -533,7 +557,8 @@ function stopVideoPlayback() {
   isPaused = false;
   currentPlaySceneIndex = 0;
   clearInterval(activePlaybackInterval);
-  window.speechSynthesis.cancel();
+  clearTimeout(sceneTimeoutId);
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   if (customVoiceAudio) {
     customVoiceAudio.pause();
     customVoiceAudio.currentTime = 0;
@@ -561,87 +586,179 @@ function playSceneSequence(sceneIdx) {
   const voiceLang = document.getElementById('voice-lang').value;
 
   if (scene.type === 'video') {
-    scene.media.play();
+    scene.media.play().catch(() => {});
   }
 
   let scale = 1.0;
   clearInterval(activePlaybackInterval);
   activePlaybackInterval = setInterval(() => {
     if (!isPaused) {
-      scale += 0.0015;
+      scale += 0.0012;
       drawSceneOnCanvas(sceneIdx, scale);
     }
-  }, 30);
+  }, 33);
+
+  const fallbackDurationMs = Math.max(3000, (selectedDurationSeconds * 1000) / generatedScenes.length);
 
   if (customVoiceAudio) {
-    const msPerScene = Math.max(2500, (selectedDurationSeconds * 1000) / generatedScenes.length);
-    setTimeout(() => {
+    sceneTimeoutId = setTimeout(() => {
       if (isPlaying && !isPaused && currentPlaySceneIndex === sceneIdx) {
         clearInterval(activePlaybackInterval);
         if (scene.type === 'video') scene.media.pause();
         playSceneSequence(sceneIdx + 1);
       }
-    }, msPerScene);
-  } else {
+    }, fallbackDurationMs);
+  } else if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(scene.subtitle);
     utterance.lang = voiceLang;
     utterance.rate = 0.95;
 
-    utterance.onend = () => {
-      if (isPlaying && !isPaused) {
+    const voices = window.speechSynthesis.getVoices();
+    const matchedVoice = voices.find(v => v.lang.toLowerCase().includes(voiceLang.split('-')[0].toLowerCase()));
+    if (matchedVoice) {
+      utterance.voice = matchedVoice;
+    }
+
+    let sceneFinished = false;
+    const advanceScene = () => {
+      if (sceneFinished) return;
+      sceneFinished = true;
+      clearTimeout(sceneTimeoutId);
+      if (isPlaying && !isPaused && currentPlaySceneIndex === sceneIdx) {
         clearInterval(activePlaybackInterval);
         if (scene.type === 'video') scene.media.pause();
         playSceneSequence(sceneIdx + 1);
       }
     };
 
+    utterance.onend = advanceScene;
+    utterance.onerror = advanceScene;
+
     window.speechSynthesis.speak(utterance);
+
+    // Safety timer in case browser speech engine does not fire onend
+    const estimatedSpeechMs = Math.max(3500, scene.subtitle.split(' ').length * 550);
+    sceneTimeoutId = setTimeout(advanceScene, estimatedSpeechMs);
+  } else {
+    sceneTimeoutId = setTimeout(() => {
+      clearInterval(activePlaybackInterval);
+      playSceneSequence(sceneIdx + 1);
+    }, fallbackDurationMs);
   }
 }
 
-function exportAutoShortsVideo() {
+// FIXED: Cross-Browser Video Export & Reliable Download (Including Custom Voice Audio Track if Recorded)
+async function exportAutoShortsVideo() {
   if (generatedScenes.length === 0) return;
   stopVideoPlayback();
 
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
 
-  exportBtn.innerText = '⏺️ Exporting (' + selectedDurationSeconds + 's)...';
+  // Ensure initial frame is painted before starting recorder
+  drawSceneOnCanvas(0, 1.0);
+
+  // Limit export preview render to max 30s if 3m/5m so browser memory doesn't freeze, or exact duration for <=60s
+  const exportDurationSec = Math.min(selectedDurationSeconds, 60);
+  if (selectedDurationSeconds > 60) {
+    alert('Note: Browser video export will render a 60-second highlight file so your device memory stays smooth!');
+  }
+
+  exportBtn.innerText = '⏺️ Rendering (' + exportDurationSec + 's)... Please wait';
   exportBtn.disabled = true;
 
   generatedScenes.forEach(s => {
     if (s.type === 'video') {
       s.media.currentTime = 0;
-      s.media.play();
+      s.media.play().catch(() => {});
     }
   });
 
   const fps = 24;
-  const stream = canvas.captureStream(fps);
-  const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-  const chunks = [];
+  const canvasStream = canvas.captureStream(fps);
+  let combinedStream = canvasStream;
 
+  // Mix recorded custom voice audio into the downloaded video if available
+  let exportAudioEl = null;
+  if (customVoiceBlobUrl) {
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      exportAudioEl = new Audio(customVoiceBlobUrl);
+      const source = audioCtx.createMediaElementSource(exportAudioEl);
+      const dest = audioCtx.createMediaStreamDestination();
+      source.connect(dest);
+      source.connect(audioCtx.destination);
+      combinedStream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...dest.stream.getAudioTracks()
+      ]);
+      exportAudioEl.play();
+    } catch (e) {
+      console.log('Audio merge fallback:', e);
+    }
+  }
+
+  let mimeType = '';
+  const possibleTypes = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm',
+    'video/mp4'
+  ];
+  for (const t of possibleTypes) {
+    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) {
+      mimeType = t;
+      break;
+    }
+  }
+
+  let recorder;
+  try {
+    recorder = mimeType ? new MediaRecorder(combinedStream, { mimeType: mimeType }) : new MediaRecorder(combinedStream);
+  } catch (err) {
+    alert('Video export is not supported on this browser. Please use Chrome or Edge.');
+    exportBtn.innerText = '⬇️ Export & Download Video';
+    exportBtn.disabled = false;
+    return;
+  }
+
+  const chunks = [];
   recorder.ondataavailable = (e) => {
-    if (e.data.size > 0) chunks.push(e.data);
+    if (e.data && e.data.size > 0) {
+      chunks.push(e.data);
+    }
   };
 
   recorder.onstop = () => {
     generatedScenes.forEach(s => { if (s.type === 'video') s.media.pause(); });
-    const blob = new Blob(chunks, { type: 'video/webm' });
+    if (exportAudioEl) exportAudioEl.pause();
+
+    const finalType = mimeType || 'video/webm';
+    const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(chunks, { type: finalType });
     const url = URL.createObjectURL(blob);
+
     const a = document.createElement('a');
+    a.style.display = 'none';
     a.href = url;
-    a.download = 'SkillSphere-Video-' + selectedDurationSeconds + 's.webm';
+    a.download = 'SkillSphere-Video-' + exportDurationSec + 's.' + ext;
+    document.body.appendChild(a);
     a.click();
+
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 1000);
+
     exportBtn.innerText = '⬇️ Export & Download Video';
     exportBtn.disabled = false;
   };
 
-  recorder.start();
+  recorder.start(250);
 
   let frame = 0;
-  const totalFrames = selectedDurationSeconds * fps;
+  const totalFrames = exportDurationSec * fps;
   const framesPerScene = Math.max(1, Math.floor(totalFrames / generatedScenes.length));
 
   const renderLoop = setInterval(() => {
@@ -654,7 +771,9 @@ function exportAutoShortsVideo() {
 
     if (frame >= totalFrames) {
       clearInterval(renderLoop);
-      recorder.stop();
+      if (recorder.state !== 'inactive') {
+        recorder.stop();
+      }
     }
   }, 1000 / fps);
 }
@@ -847,7 +966,7 @@ function copyCVText() {
   alert('CV copied to clipboard!');
 }
 
-// 5. Watermark-Free AI Image Generator (With Auto-Translation for Bangla/Banglish Prompts)
+// 5. Watermark-Free AI Image Generator (With Auto-Translation & Fixed Pollinations Endpoint)
 async function generateFreeImage() {
   const promptText = document.getElementById('image-prompt-input').value.trim();
   const styleText = document.getElementById('img-style').value;
@@ -888,7 +1007,7 @@ async function generateFreeImage() {
 
   imgElement.onerror = () => {
     imgLoader.style.display = 'none';
-    alert('Image server is busy right now. Please click Generate Image again!');
+    alert('Image server is temporarily busy. Please click Generate Image again!');
   };
 
   imgElement.src = imageUrl;
