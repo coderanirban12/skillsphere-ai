@@ -1,1 +1,16 @@
+{
+  "name": "SkillSphere AI - Learning & Creator Studio",
+  "short_name": "SkillSphere AI",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
 
