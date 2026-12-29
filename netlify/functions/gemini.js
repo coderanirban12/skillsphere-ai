@@ -14,24 +14,35 @@ exports.handler = async function (event) {
       };
     }
 
-    const subDomain = "generativelanguage";
-    const domain = "googleapis.com";
-    const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=";
-    const url = "https://" + subDomain + "." + domain + path + apiKey;
+    const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+    let lastData = null;
 
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }]
-      })
-    });
+    for (const model of models) {
+      const url = `https://googleapis.com{model}:generateContent?key=${apiKey}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }]
+        })
+      });
 
-    const data = await response.json();
+      const data = await response.json();
+      lastData = data;
+
+      if (data && data.candidates && data.candidates[0]) {
+        return {
+          statusCode: 200,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        };
+      }
+    }
+
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data)
+      body: JSON.stringify(lastData)
     };
   } catch (error) {
     return {
