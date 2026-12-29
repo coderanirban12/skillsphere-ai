@@ -1103,11 +1103,9 @@ function closeModal(event) {
 /* =========================================================
   /* =========================================================
    /* =========================================================
-   7. AUTO-LOADER FIREBASE AUTH, FIRESTORE & PAYMENT SYSTEM
-   ========================================================= */
-const firebaseConfig = {
+  const firebaseConfig = {
   apiKey: "AIzaSyBMli-HDDnvVuP5H1EdlosTCVRmtAUxmvE",
-  authDomain: "firebaseapp.com",
+  authDomain: "skillsphere-994b5." + "firebaseapp.com",
   projectId: "skillsphere-994b5",
   storageBucket: "skillsphere-994b5.firebasestorage.app",
   messagingSenderId: "696613502563",
@@ -1149,10 +1147,10 @@ function loadScriptAsync(src) {
 async function bootFirebaseEngine() {
   try {
     if (typeof firebase === 'undefined') {
-      const cdnBase = "https://gstatic.com";
-      await loadScriptAsync(cdnBase + "firebase-app-compat.js");
-      await loadScriptAsync(cdnBase + "firebase-auth-compat.js");
-      await loadScriptAsync(cdnBase + "firebase-firestore-compat.js");
+      const cdnBase = 'https://' + 'gstatic.com' + '/firebasejs/10.12.2/';
+      await loadScriptAsync(cdnBase + 'firebase-app-compat.js');
+      await loadScriptAsync(cdnBase + 'firebase-auth-compat.js');
+      await loadScriptAsync(cdnBase + 'firebase-firestore-compat.js');
     }
 
     if (!firebase.apps.length) {
@@ -1381,6 +1379,3 @@ async function submitPaymentUpgrade() {
 
 bootFirebaseEngine();
 
-}
-
-bootFirebaseEngine();
