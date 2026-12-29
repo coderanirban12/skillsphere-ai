@@ -35,7 +35,7 @@
       <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
     </div>
 
-    <!-- Section 1: AI Skill Mentor -->
+    <!-- Section 1: AI Skill Mentor (3-Step Visual + Bilingual) -->
     <section id="section-mentor" class="tool-section">
       <div class="category-grid">
         <div class="cat-card" onclick="selectTopic('Smart AI Workflows for Daily Productivity')">
@@ -61,27 +61,33 @@
       </div>
 
       <div class="workspace-card">
-        <h2 id="mentor-heading">Smart 3-Step AI Mentor (Concept + Example + Quiz)</h2>
+        <h2 id="mentor-heading">Smart 3-Step Visual AI Mentor (Bangla + English + Images)</h2>
+        <p class="sub-note">যেকোনো টপিক লিখুন—এআই ৩টি ধাপে (Concept, Example, Quiz) ছবি ও বাংলা-ইংরেজি দুই ভাষাতেই সহজভাবে বুঝিয়ে দেবে।</p>
         <div class="input-group">
           <input type="text" id="topic-input" placeholder="বাংলা বা ইংরেজিতে যেকোনো টপিক লিখুন (যেমন: Web Development, Spoken English...)" onkeypress="handleEnter(event)">
+          <select id="mentor-mode" class="format-select">
+            <option value="both" selected>🌐 Bangla + English (Both)</option>
+            <option value="bn">🇧🇩 শুধু বাংলা (Bangla)</option>
+            <option value="en">🇺🇸 English Only</option>
+          </select>
           <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Teach Me ✨</button>
         </div>
-        <div id="loading-spinner" class="loader" style="display: none;">⏳ AI Mentor is writing your formatted guide...</div>
+        <div id="loading-spinner" class="loader" style="display: none;">⏳ AI Mentor is creating your 3-step visual lesson...</div>
         <div id="ai-output-wrapper" style="display: none;">
-          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 10px;">
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 12px;">
             <button class="control-btn" onclick="speakMentorOutput()">🔊 Listen Lesson</button>
             <button class="control-btn" onclick="copyMentorOutput()">📋 Copy Guide</button>
           </div>
-          <div id="ai-output" class="output-card"></div>
+          <div id="ai-output" class="mentor-steps-container"></div>
         </div>
       </div>
     </section>
 
-    <!-- Section 2: Pro AI & Class Video Editor -->
+    <!-- Section 2: Pro AI & Class Video Editor + Canva Templates -->
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="vid-heading">🎬 AI Video Generator & Pro Timeline Video Editor</h2>
-        <p class="sub-note" id="vid-subnote">Write a prompt in Bangla or English to generate AI videos—or upload your 5–15 min class video to cut, split, rearrange, adjust speed/filters & add voiceover!</p>
+        <p class="sub-note" id="vid-subnote">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ক্লাস ভিডিও আপলোড করে কাট, স্প্লিট, স্পিড/ফিল্টার ও ভয়েসওভার যুক্ত করুন!</p>
         
         <div class="input-group">
           <input type="text" id="shorts-topic-input" placeholder="প্রম্পট লিখুন (যেমন: আকাশে পাখি উড়ছে, Future of AI, IELTS Speaking...)">
@@ -98,9 +104,9 @@
             <option value="16:9">🖥️ 16:9 (YouTube / Class)</option>
           </select>
           <select id="voice-lang" class="format-select">
+            <option value="bn-BD">🎙️ বাংলা এআই ভয়েস (Bangla)</option>
             <option value="en-GB">🎙️ Natural UK English Voice</option>
             <option value="en-US">🎙️ Natural US English Voice</option>
-            <option value="bn-BD">🎙️ বাংলা এআই ভয়েস (Bangla)</option>
           </select>
           <button class="primary-btn" onclick="createAutoShorts()">✨ Create AI Video</button>
         </div>
@@ -124,7 +130,6 @@
         </div>
 
         <div id="shorts-studio" class="shorts-studio-grid" style="display: none;">
-          
           <!-- Left: Video Player & Pro Video Editing Controls -->
           <div class="phone-preview-container">
             <canvas id="shorts-canvas" width="540" height="960"></canvas>
@@ -185,8 +190,31 @@
             </div>
             <div id="scenes-list"></div>
           </div>
-
         </div>
+
+        <!-- Canva Video Templates Hub -->
+        <div class="canva-hub-box">
+          <h3>🎨 Ready-to-Use Canva Video Templates (Edit Directly in Canva)</h3>
+          <p class="sub-note" style="margin-bottom: 12px;">ক্যানভার রেডিমেড টেমপ্লেট বেছে নিয়ে এক ক্লিকেই সরাসরি ক্যানভায় এডিট করুন:</p>
+          <div class="canva-grid">
+            <div class="canva-card">
+              <h4>📱 YouTube Shorts / Reels (9:16)</h4>
+              <p>ইংরেজি শেখানো বা এডুকেশনাল শর্ট ভিডিও টেমপ্লেট</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
+            </div>
+            <div class="canva-card">
+              <h4>🖥️ YouTube Explainer Video (16:9)</h4>
+              <p>ক্লাস টিউটোরিয়াল ও প্রেজেন্টেশন ভিডিও টেমপ্লেট</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
+            </div>
+            <div class="canva-card">
+              <h4>🚀 Course & Promo Video</h4>
+              <p>প্রোডাক্ট বা কোর্স প্রমোশনের অ্যানিমেটেড ভিডিও</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -243,11 +271,11 @@
       </div>
     </section>
 
-    <!-- Section 4: Auto CV Builder -->
+    <!-- Section 4: Auto CV Builder + Canva CV Templates -->
     <section id="section-cv" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="cv-heading">📄 Smart Auto CV Builder (With Photo & Themes)</h2>
-        <p class="sub-note" id="cv-subnote">Fill in your details, optionally add your photo, and generate an ATS-ready professional CV.</p>
+        <h2 id="cv-heading">📄 Smart Auto CV Builder & Canva CV Templates</h2>
+        <p class="sub-note" id="cv-subnote">এখানে তথ্য দিয়ে সরাসরি প্রফেশনাল সিভি তৈরি করুন অথবা নিচের Canva CV Templates ব্যবহার করুন।</p>
         
         <div class="cv-form-grid">
           <input type="text" id="cv-name" placeholder="Full Name (e.g. Anirban Mallick)">
@@ -280,6 +308,29 @@
             <button class="control-btn" onclick="copyCVText()">📋 Copy CV Text</button>
           </div>
         </div>
+
+        <!-- Canva CV Templates Hub -->
+        <div class="canva-hub-box">
+          <h3>🎨 Modern Canva CV & Resume Templates</h3>
+          <div class="canva-grid">
+            <div class="canva-card">
+              <h4>💼 Modern Corporate CV</h4>
+              <p>কর্পোরেট ও অফিস জবের জন্য পরিচ্ছন্ন সিভি টেমপ্লেট</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
+            </div>
+            <div class="canva-card">
+              <h4>💻 Tech & Developer Resume</h4>
+              <p>সফটওয়্যার ডেভেলপার ও ফ্রিল্যান্সারদের জন্য প্রফেশনাল সিভি</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
+            </div>
+            <div class="canva-card">
+              <h4>🎓 Creative & Student CV</h4>
+              <p>ফ্রেশ গ্র্যাজুয়েট ও ক্রিয়েটিভ কাজের জন্য আকর্ষণীয় ডিজাইন</p>
+              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
+            </div>
+          </div>
+        </div>
+
       </div>
     </section>
 
@@ -287,7 +338,7 @@
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
-        <p class="sub-note">Type in Bangla or English—AI generates clean, high-resolution images with zero watermarks.</p>
+        <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন—সাথে সাথে হাই-রেজোলিউশন এআই ছবি তৈরি হয়ে যাবে।</p>
         <div class="input-group">
           <input type="text" id="image-prompt-input" placeholder='ছবির বর্ণনা লিখুন (যেমন: "পাহাড়ের ওপর দিয়ে পাখি উড়ছে" বা "Futuristic laptop workspace")'>
           <select id="img-style" class="format-select">
@@ -303,7 +354,7 @@
           </select>
           <button class="primary-btn" onclick="generateFreeImage()">Generate Image 🚀</button>
         </div>
-        <div id="img-loader" class="loader" style="display: none;">🎨 Generating your clean AI image... Please wait a few seconds...</div>
+        <div id="img-loader" class="loader" style="display: none;">🎨 ছবি তৈরি হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন...</div>
         <div id="generated-image-box" class="image-preview-box" style="display: none;">
           <img id="ai-generated-img" crossorigin="anonymous" alt="Generated Art">
           <div style="margin-top: 15px;">
