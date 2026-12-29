@@ -219,11 +219,28 @@ img: imgObj
 });
 const sceneCard = document.createElement('div');
 sceneCard.className = 'scene-item';
-sceneCard.innerHTML = 'Scene ' + (i + 1) + ' (' + (i * 5) + 's - ' + ((i + 1) * 5) + 's):' +
-'' + subtitle + '' +
-'' +
-'📁 Change Photo: ' +
-'';
+const titleEl = document.createElement('strong');
+titleEl.innerText = 'Scene ' + (i + 1) + ' (' + (i * 5) + 's - ' + ((i + 1) * 5) + 's):';
+const pEl = document.createElement('p');
+pEl.style.marginBottom = '8px';
+pEl.innerText = subtitle;
+const labelEl = document.createElement('label');
+labelEl.style.fontSize = '12px';
+labelEl.style.color = '#10b981';
+labelEl.style.cursor = 'pointer';
+labelEl.style.fontWeight = 'bold';
+labelEl.innerText = '📁 Change Photo: ';
+const inputEl = document.createElement('input');
+inputEl.type = 'file';
+inputEl.accept = 'image/*';
+inputEl.style.fontSize = '11px';
+inputEl.onchange = function(event) {
+replaceSceneImage(i, event);
+};
+labelEl.appendChild(inputEl);
+sceneCard.appendChild(titleEl);
+sceneCard.appendChild(pEl);
+sceneCard.appendChild(labelEl);
 scenesListDiv.appendChild(sceneCard);
 }
 progressFill.style.width = '100%';
@@ -309,7 +326,7 @@ ctx.strokeStyle = '#000000';
 ctx.lineWidth = 6;
 ctx.textAlign = 'center';
 const words = scene.subtitle.split(' ');
-const lines = [];
+const lines = new Array();
 let currentLine = '';
 for (let i = 0; i < words.length; i++) {
 const word = words[i];
@@ -372,7 +389,7 @@ exportBtn.innerText = '⏺️ Rendering Video (' + totalSec + 's)...';
 exportBtn.disabled = true;
 const stream = canvas.captureStream(30);
 const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-const chunks = [];
+const chunks = new Array();
 recorder.ondataavailable = (e) => {
 if (e.data.size > 0) chunks.push(e.data);
 };
