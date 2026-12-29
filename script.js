@@ -70,7 +70,7 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN + SMART KEYWORD PHOTO FALLBACK
+   GOOGLE IMAGEN + UNLIMITED WATERMARK-FREE FALLBACK
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
@@ -97,17 +97,11 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
   if (aspectRatio === '16:9') { w = 960; h = 540; }
   if (aspectRatio === '9:16') { w = 540; h = 960; }
 
-  const mainKeyword = (promptText || 'nature')
-    .split(',')[0]
-    .replace(/picture|photo|image|realistic|8k|detailed|masterpiece|clean|generate|give|me|a|an|the/gi, '')
-    .replace(/[^a-zA-Z0-9\s]/g, ' ')
-    .trim() || 'nature';
-
+  const cleanQuery = (promptText || 'technology education').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
   try {
-    const wikiDomain = ['https://', 'commons.wikimedia.org'].join('');
-    const api = wikiDomain + '/w/api.php?action=query&generator=search&gsrsearch=' +
-      encodeURIComponent(mainKeyword + ' filetype:bitmap') +
-      '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
+    const wikiDomain = ['https://', 'commons.wikimedia.org', '/w/api.php?action=query&generator=search&gsrsearch='].join('');
+    const api = wikiDomain + encodeURIComponent(cleanQuery + ' filetype:bitmap') +
+      '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
     const res = await fetch(api);
     const data = await res.json();
     if (data && data.query && data.query.pages) {
@@ -122,8 +116,9 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     }
   } catch (e) {}
 
-  const flickrBase = ['https://', 'loremflickr.com', '/'].join('');
-  return flickrBase + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  const seed = Math.floor(Math.random() * 99999);
+  const picsumBase = ['https://', 'picsum.photos', '/seed/'].join('');
+  return picsumBase + encodeURIComponent(cleanQuery + seed) + '/' + w + '/' + h;
 }
 
 async function callGeminiAPI(promptText) {
@@ -151,7 +146,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (ORDERED)
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -181,13 +176,13 @@ async function askSmartMentor() {
     'Format your answer strictly using these exact separators:\n' +
     'STEP1_TITLE: Step 1: 💡 Simple Concept (মূল ধারণা)\n' +
     'STEP1_TEXT: [Write clear concept here]\n' +
-    'STEP1_IMG: [2 English keywords for clean visual illustration]\n' +
+    'STEP1_IMG: [3 English words for clean visual illustration]\n' +
     'STEP2_TITLE: Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)\n' +
     'STEP2_TEXT: [Write practical example here]\n' +
-    'STEP2_IMG: [2 English keywords for clean visual illustration]\n' +
+    'STEP2_IMG: [3 English words for clean visual illustration]\n' +
     'STEP3_TITLE: Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)\n' +
     'STEP3_TEXT: [Write 1 MCQ question and the correct answer here]\n' +
-    'STEP3_IMG: [2 English keywords for clean visual illustration]';
+    'STEP3_IMG: [3 English words for clean visual illustration]';
 
   let steps = [];
   const data = await callGeminiAPI(systemPrompt);
@@ -213,44 +208,40 @@ async function askSmartMentor() {
       {
         title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
         text: '<strong>English:</strong> ' + topic + ' is an essential modern skill that helps you work smarter and solve real-world problems efficiently.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
-        imgPrompt: 'technology workspace'
+        imgPrompt: 'modern technology workspace'
       },
       {
         title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
         text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
-        imgPrompt: 'office team laptop'
+        imgPrompt: 'office team collaboration laptop'
       },
       {
         title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
         text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
-        imgPrompt: 'education library books'
+        imgPrompt: 'education library books study'
       }
     ];
   }
 
   outputCard.innerHTML = '';
-  steps.forEach(function(step, i) {
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9', null);
     const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
     outputCard.innerHTML +=
       '<div class="mentor-step-card">' +
         '<div class="mentor-step-text">' +
           '<h3>' + step.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img id="mentor-step-img-' + i + '" src="" alt="Loading visual..." class="mentor-step-img">' +
+        '<img src="' + cleanImgData + '" alt="Step Visual" class="mentor-step-img">' +
       '</div>';
-  });
+  }
 
   loader.style.display = 'none';
   wrapper.style.display = 'block';
-
-  for (let i = 0; i < steps.length; i++) {
-    generateGoogleImagen(steps[i].imgPrompt + ', clean educational illustration', '16:9', null)
-      .then(function(cleanImgData) {
-        const imgTag = document.getElementById('mentor-step-img-' + i);
-        if (imgTag) imgTag.src = cleanImgData;
-      });
-  }
 }
 
 function speakMentorOutput() {
@@ -420,7 +411,7 @@ async function createAutoShorts() {
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
   const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
     'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| 2 English visual keywords\n' +
+    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| English visual image prompt\n' +
     'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
 
   let lines = [];
@@ -433,9 +424,9 @@ async function createAutoShorts() {
   if (lines.length === 0) {
     const isBn = voiceLang === 'bn-BD';
     lines = [
-      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky',
-      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology',
-      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| education books',
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky landscape',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology computer',
+      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| education books study',
       (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching') + ' ||| sunrise mountain'
     ].slice(0, sceneCount);
   }
