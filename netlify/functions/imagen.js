@@ -4,7 +4,7 @@ exports.handler = async function (event) {
   }
 
   try {
-    const { prompt, aspectRatio } = JSON.parse(event.body);
+    const { prompt, aspectRatio, referenceImageBase64 } = JSON.parse(event.body);
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
@@ -14,11 +14,43 @@ exports.handler = async function (event) {
       };
     }
 
-    const host = "https://googleapis.com";
-    const endpoint = "/v1beta/models/imagen-3.0-generate-002:predict?key=";
-    const url = host + endpoint + apiKey;
+    // যদি ইউজার রেফারেন্স ছবি আপলোড করে (Image-to-Image)
+    if (referenceImageBase64) {
+      const base64Data = referenceImageBase64.split(",")[1];
+      const mimeType = referenceImageBase64.split(";")[0].split(":")[1] || "image/jpeg";
 
-    const response = await fetch(url, {
+      const geminiImgUrl = ["https://", "googleapis.com", "/v1beta/models/gemini-2.5-flash-image:generateContent?key="].join("") + apiKey;
+      const res = await fetch(geminiImgUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: "Transform or edit this image based on the user's instruction: " + prompt },
+              { inline_data: { mime_type: mimeType, data: base64Data } }
+            ]
+          }]
+        })
+      });
+
+      const data = await res.json();
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find(p => p.inlineData || p.inline_data);
+
+      if (imgPart) {
+        const b64 = imgPart.inlineData ? imgPart.inlineData.data : imgPart.inline_data.data;
+        const mType = imgPart.inlineData ? imgPart.inlineData.mimeType : imgPart.inline_data.mime_type;
+        return {
+          statusCode: 200,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageUrl: `data:${mType};base64,${b64}` })
+        };
+      }
+    }
+
+    // সাধারণ টেক্সট প্রম্পট থেকে ছবি তৈরি (Text-to-Image)
+    const imagenUrl = ["https://", "googleapis.com", "/v1beta/models/imagen-3.0-generate-002:predict?key="].join("") + apiKey;
+    const response = await fetch(imagenUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
