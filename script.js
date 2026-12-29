@@ -3,6 +3,7 @@ let uploadedImage = null;
 let generatedScenes = [];
 let selectedDurationSeconds = 30;
 let cvPhotoDataUrl = null;
+let refImageBase64 = null;
 
 let isPlaying = false;
 let currentPlaySceneIndex = 0;
@@ -69,14 +70,18 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN 3 GENERATOR + CLEAN WATERMARK-FREE FALLBACK
+   GOOGLE IMAGEN + UNLIMITED WATERMARK-FREE FALLBACK
    ========================================================= */
-async function generateGoogleImagen(promptText, aspectRatio) {
+async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
     const response = await fetch('/.netlify/functions/imagen', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: promptText, aspectRatio: aspectRatio || '1:1' })
+      body: JSON.stringify({
+        prompt: promptText,
+        aspectRatio: aspectRatio || '1:1',
+        referenceImageBase64: refBase64 || null
+      })
     });
     const data = await response.json();
     if (data && data.imageUrl) {
@@ -84,37 +89,36 @@ async function generateGoogleImagen(promptText, aspectRatio) {
     }
   } catch (e) {}
 
-  // Backup: Fetch & crop bottom 28px so NO watermark ever appears
-  return await fetchCroppedCleanImage(promptText, aspectRatio);
+  return await fetchUnlimitedRealPhoto(promptText, aspectRatio);
 }
 
-function fetchCroppedCleanImage(promptText, aspectRatio) {
-  return new Promise(function(resolve) {
-    let w = 800, h = 800;
-    if (aspectRatio === '16:9') { w = 960; h = 540; }
-    if (aspectRatio === '9:16') { w = 540; h = 960; }
+async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
+  let w = 800, h = 800;
+  if (aspectRatio === '16:9') { w = 960; h = 540; }
+  if (aspectRatio === '9:16') { w = 540; h = 960; }
 
-    const cropBottom = 55;
-    const seed = Math.floor(Math.random() * 99999);
-    const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
-    const url = domain + encodeURIComponent(promptText + ', ultra detailed, high quality') + '?width=' + w + '&height=' + (h + cropBottom) + '&seed=' + seed + '&nologo=true';
+  const cleanQuery = (promptText || 'technology education').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+  try {
+    const wikiDomain = ['https://', 'commons.wikimedia.org', '/w/api.php?action=query&generator=search&gsrsearch='].join('');
+    const api = wikiDomain + encodeURIComponent(cleanQuery + ' filetype:bitmap') +
+      '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
+    const res = await fetch(api);
+    const data = await res.json();
+    if (data && data.query && data.query.pages) {
+      const pages = Object.values(data.query.pages);
+      const valid = pages.filter(function(p) {
+        return p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
+      });
+      if (valid.length > 0) {
+        const randomPick = valid[Math.floor(Math.random() * valid.length)];
+        return randomPick.imageinfo[0].thumburl || randomPick.imageinfo[0].url;
+      }
+    }
+  } catch (e) {}
 
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = function() {
-      const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h, 0, 0, w, h);
-      resolve(c.toDataURL('image/jpeg', 0.92));
-    };
-    img.onerror = function() {
-      resolve('https://picsum.photos' + seed + '/' + w + '/' + h);
-    };
-    img.src = url;
-  });
-
+  const seed = Math.floor(Math.random() * 99999);
+  const picsumBase = ['https://', 'picsum.photos', '/seed/'].join('');
+  return picsumBase + encodeURIComponent(cleanQuery + seed) + '/' + w + '/' + h;
 }
 
 async function callGeminiAPI(promptText) {
@@ -202,17 +206,17 @@ async function askSmartMentor() {
       {
         title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
         text: '<strong>English:</strong> ' + topic + ' is an essential modern skill that helps you work smarter and solve real-world problems efficiently.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
-        imgPrompt: topic + ' modern concept illustration'
+        imgPrompt: 'modern technology workspace'
       },
       {
         title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
         text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
-        imgPrompt: topic + ' practical workflow example'
+        imgPrompt: 'office team collaboration laptop'
       },
       {
         title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
         text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
-        imgPrompt: 'learning success trophy education'
+        imgPrompt: 'education library books study'
       }
     ];
   }
@@ -221,7 +225,7 @@ async function askSmartMentor() {
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
-    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9');
+    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9', null);
     const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
     outputCard.innerHTML +=
@@ -254,14 +258,15 @@ function copyMentorOutput() {
 }
 
 /* =========================================================
-   2. AI VIDEO GENERATOR (GOOGLE IMAGEN + AUTO SLIDESHOW)
+   2. AI VIDEO GENERATOR & PRO TIMELINE VIDEO EDITOR
    ========================================================= */
 async function loadGoogleSceneImage(keywords, sceneIndex, w, h) {
   const ratio = w > h ? '16:9' : '9:16';
-  const imgDataUrl = await generateGoogleImagen(keywords + ', cinematic scene, high quality', ratio);
+  const imgDataUrl = await generateGoogleImagen(keywords + ', cinematic scene, high quality', ratio, null);
 
   return new Promise(function(resolve) {
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = function() { resolve(img); };
     img.onerror = function() { resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h)); };
     img.src = imgDataUrl;
@@ -383,7 +388,7 @@ async function createAutoShorts() {
   setupVideoCanvasDimensions();
   const canvas = document.getElementById('shorts-canvas');
 
-  let sceneCount = 3;
+  let sceneCount = 4;
   if (selectedDurationSeconds === 5) sceneCount = 2;
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
@@ -415,15 +420,15 @@ async function createAutoShorts() {
   if (lines.length === 0) {
     const isBn = voiceLang === 'bn-BD';
     lines = [
-      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| ' + topic + ' intro scene',
-      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| ' + topic + ' detailed view',
-      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| ' + topic + ' inspiring future',
-      (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching') + ' ||| ' + topic + ' summary'
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky landscape',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology computer',
+      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| education books study',
+      (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching') + ' ||| sunrise mountain'
     ].slice(0, sceneCount);
   }
 
   progressFill.style.width = '60%';
-  statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' clean Google AI visuals...';
+  statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' clean visuals...';
 
   generatedScenes = [];
   const clipSec = Math.max(3, Math.round(selectedDurationSeconds / lines.length));
@@ -993,8 +998,24 @@ function copyCVText() {
 }
 
 /* =========================================================
-   5. FREE AI IMAGE CREATOR (WATERMARK-FREE GOOGLE IMAGEN)
+   5. FREE AI IMAGE CREATOR (TEXT + REFERENCE PHOTO REMIX)
    ========================================================= */
+function handleRefImageSelect(event) {
+  const file = event.target.files[0];
+  const label = document.getElementById('ref-img-label');
+  if (!file) {
+    refImageBase64 = null;
+    if (label) label.innerText = 'Optional: Upload Reference Photo';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    refImageBase64 = e.target.result;
+    if (label) label.innerText = '✅ Photo Attached (' + file.name.substring(0, 14) + '...)';
+  };
+  reader.readAsDataURL(file);
+}
+
 async function generateFreeImage() {
   const promptInput = document.getElementById('image-prompt-input').value.trim();
   const style = document.getElementById('img-style').value;
@@ -1013,11 +1034,13 @@ async function generateFreeImage() {
   const box = document.getElementById('generated-image-box');
   const img = document.getElementById('ai-generated-img');
 
-  loader.innerText = '🎨 Google AI দিয়ে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হচ্ছে...';
+  loader.innerText = refImageBase64
+    ? '🎨 আপনার আপলোড করা ছবিটি এআই দিয়ে রূপান্তর করা হচ্ছে...'
+    : '🎨 Google AI দিয়ে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হচ্ছে...';
   loader.style.display = 'block';
   box.style.display = 'none';
 
-  const cleanImageUrl = await generateGoogleImagen(promptInput + ', ' + style + ', masterpiece, clean', aspectRatio);
+  const cleanImageUrl = await generateGoogleImagen(promptInput + ', ' + style + ', masterpiece, clean', aspectRatio, refImageBase64);
 
   img.onload = function() {
     loader.style.display = 'none';
