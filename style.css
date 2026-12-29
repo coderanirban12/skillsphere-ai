@@ -71,7 +71,7 @@ body {
 
 .hero {
   text-align: center;
-  padding: 42px 20px;
+  padding: 40px 20px;
   background: linear-gradient(135deg, #1e3a8a, #2563eb);
   color: white;
 }
@@ -83,13 +83,13 @@ body {
 
 .hero p {
   font-size: 15px;
-  opacity: 0.9;
-  max-width: 680px;
+  opacity: 0.92;
+  max-width: 700px;
   margin: 0 auto;
 }
 
 .container {
-  max-width: 1060px;
+  max-width: 1100px;
   margin: 30px auto;
   padding: 0 20px;
 }
@@ -135,7 +135,6 @@ body {
   text-align: center;
   cursor: pointer;
   transition: 0.2s;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
 }
 
 .cat-card:hover {
@@ -147,16 +146,6 @@ body {
   font-size: 30px;
   display: block;
   margin-bottom: 8px;
-}
-
-.cat-card h3 {
-  font-size: 17px;
-  margin-bottom: 5px;
-}
-
-.cat-card p {
-  font-size: 13.5px;
-  color: var(--text-secondary);
 }
 
 .workspace-card {
@@ -183,23 +172,36 @@ body {
 .input-group {
   display: flex;
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   flex-wrap: wrap;
 }
 
 .input-group input, .format-select, .cv-form-grid input {
-  padding: 13px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   background-color: var(--bg-color);
   color: var(--text-primary);
   border-radius: 10px;
-  font-size: 14.5px;
+  font-size: 14px;
   outline: none;
 }
 
 .input-group input {
   flex: 1;
   min-width: 220px;
+}
+
+.custom-clip-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--bg-color);
+  border: 1px dashed var(--accent);
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
 .cv-form-grid {
@@ -214,13 +216,29 @@ body {
   padding: 32px;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
-  box-shadow: 0 4px 15px rgba(0,0,0,0.06);
   line-height: 1.7;
 }
 
-.cv-paper h3 {
-  color: #1e3a8a;
+.cv-header-flex {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
   border-bottom: 2px solid #2563eb;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+.cv-photo-preview {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #2563eb;
+}
+
+.cv-paper h3 {
+  border-bottom: 1px solid #cbd5e1;
   padding-bottom: 4px;
   margin: 16px 0 8px;
   font-size: 17px;
@@ -230,10 +248,10 @@ body {
   background-color: var(--accent);
   color: white;
   border: none;
-  padding: 12px 22px;
+  padding: 12px 20px;
   border-radius: 10px;
   font-weight: bold;
-  font-size: 14.5px;
+  font-size: 14px;
   cursor: pointer;
   transition: 0.2s;
 }
@@ -292,7 +310,7 @@ body {
 
 .shorts-studio-grid {
   display: grid;
-  grid-template-columns: 310px 1fr;
+  grid-template-columns: 330px 1fr;
   gap: 24px;
   margin-top: 20px;
   align-items: start;
@@ -308,9 +326,8 @@ body {
 
 #shorts-canvas {
   width: 100%;
-  max-width: 270px;
+  max-width: 290px;
   height: auto;
-  aspect-ratio: 9 / 16;
   border-radius: 12px;
   background: #000;
 }
@@ -327,7 +344,7 @@ body {
   padding: 20px;
   border-radius: 14px;
   border: 1px solid var(--border);
-  max-height: 560px;
+  max-height: 580px;
   overflow-y: auto;
 }
 
@@ -341,13 +358,24 @@ body {
   border: 1px solid var(--border);
   padding: 14px;
   border-radius: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .scene-item strong {
   color: var(--accent);
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
+}
+
+.scene-subtitle-edit {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font-size: 14px;
+  margin-bottom: 8px;
 }
 
 .image-preview-box {
@@ -357,7 +385,7 @@ body {
 
 .image-preview-box img {
   max-width: 100%;
-  max-height: 450px;
+  max-height: 460px;
   border-radius: 12px;
 }
 
@@ -377,18 +405,25 @@ body {
 
 #editor-canvas {
   max-width: 100%;
-  max-height: 380px;
+  max-height: 400px;
   border-radius: 8px;
 }
 
 .controls-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   background: var(--bg-color);
   padding: 18px;
   border-radius: 10px;
   border: 1px solid var(--border);
+}
+
+.presets-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .controls-panel input[type="text"] {
@@ -444,7 +479,6 @@ footer {
     top: 0;
     width: 100%;
     border: none;
-    box-shadow: none;
   }
 }
 
