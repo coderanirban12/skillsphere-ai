@@ -94,9 +94,10 @@ function fetchCroppedCleanImage(promptText, aspectRatio) {
     if (aspectRatio === '16:9') { w = 960; h = 540; }
     if (aspectRatio === '9:16') { w = 540; h = 960; }
 
+    const cropBottom = 55;
     const seed = Math.floor(Math.random() * 99999);
     const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
-    const url = domain + encodeURIComponent(promptText + ', ultra detailed, high quality') + '?width=' + w + '&height=' + (h + 36) + '&seed=' + seed + '&nologo=true';
+    const url = domain + encodeURIComponent(promptText + ', ultra detailed, high quality') + '?width=' + w + '&height=' + (h + cropBottom) + '&seed=' + seed + '&nologo=true';
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -113,6 +114,7 @@ function fetchCroppedCleanImage(promptText, aspectRatio) {
     };
     img.src = url;
   });
+
 }
 
 async function callGeminiAPI(promptText) {
