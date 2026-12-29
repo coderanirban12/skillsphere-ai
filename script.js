@@ -56,10 +56,10 @@ function toggleLanguage() {
     document.getElementById('ask-btn').innerText = 'শিখুন ✨';
   } else {
     langBtn.innerText = '🇧🇩 বাংলা';
-    document.getElementById('hero-title').innerText = 'Master Any Skill & Edit Videos Like a Pro with AI';
-    document.getElementById('hero-subtitle').innerText = 'Generate real AI videos from prompts, cut & rearrange 5–15 min class videos, record voiceovers, edit photos & build CVs—100% free.';
+    document.getElementById('hero-title').innerText = 'Master Any Skill & Create Content with AI';
+    document.getElementById('hero-subtitle').innerText = 'Generate real AI videos from Bangla/English prompts, edit 5–15 min class videos with pro controls, record voiceovers, build CVs & generate clean AI art.';
     document.getElementById('tab-mentor').innerText = '🧠 AI Skill Mentor';
-    document.getElementById('tab-autovid').innerText = '🎬 AI & Class Video Editor (5s–15m)';
+    document.getElementById('tab-autovid').innerText = '🎬 AI & Pro Video Editor (5s–15m)';
     document.getElementById('tab-edit').innerText = '🎛️ Pro Photo Studio';
     document.getElementById('tab-cv').innerText = '📄 Auto CV Builder';
     document.getElementById('tab-img').innerText = '🎨 Free AI Image Creator';
@@ -85,15 +85,12 @@ function handleEnter(event) {
   if (event.key === 'Enter') askSmartMentor();
 }
 
-function formatCleanText(rawText) {
-  return rawText
-    .replace(/### (.*)/g, '<h3>$1</h3>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\n/g, '<br>');
-}
-
+/* =========================================================
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
+   ========================================================= */
 async function askSmartMentor() {
   const topic = document.getElementById('topic-input').value.trim();
+  const mode = document.getElementById('mentor-mode').value;
   if (!topic) return;
 
   const loader = document.getElementById('loading-spinner');
@@ -102,31 +99,54 @@ async function askSmartMentor() {
   loader.style.display = 'block';
   wrapper.style.display = 'none';
 
-  const languageInstruction = currentLang === 'bn' 
-    ? 'সম্পূর্ণ উত্তরটি সহজ ও প্রাঞ্জল বাংলা ভাষায় দাও।' 
-    : 'Provide the entire response in clear, simple, international English.';
+  let langRule = '';
+  if (mode === 'both') {
+    langRule = 'For EACH step, write the explanation clearly in BOTH English AND Bengali (বাংলা) so the learner understands deeply.';
+  } else if (mode === 'bn') {
+    langRule = 'Write the entire explanation clearly in simple Bengali (বাংলা).';
+  } else {
+    langRule = 'Write the entire explanation clearly in simple English.';
+  }
 
-  const systemPrompt = 'You are a world-class Global Skill Mentor. ' + languageInstruction + '\n' +
-    'Teach the user about: "' + topic + '" using this exact 3-step structure:\n' +
-    '### 1. 💡 Simple Concept\n(Clear explanation in 3-4 lines)\n' +
-    '### 2. 🌍 Real-World Example\n(Practical everyday or professional example)\n' +
-    '### 3. 🎯 Quick Challenge / Quiz\n(1 multiple-choice question with the correct answer at the bottom)';
+  const systemPrompt = 'You are a world-class Visual Skill Mentor. Teach about: "' + topic + '" in 3 distinct steps.\n' +
+    langRule + '\n' +
+    'Return ONLY a valid JSON array with 3 objects (no markdown, no backticks) in this exact format:\n' +
+    '[\n' +
+    '  {"stepTitle": "Step 1: 💡 Simple Concept (মূল ধারণা)", "explanation": "Detailed clear text...", "imagePrompt": "short English visual scene describing this concept"},\n' +
+    '  {"stepTitle": "Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)", "explanation": "Practical example text...", "imagePrompt": "short English visual scene describing this real-world example"},\n' +
+    '  {"stepTitle": "Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)", "explanation": "Quiz question and answer...", "imagePrompt": "short English visual scene of learning success or quiz"}\n' +
+    ']';
 
   try {
     const data = await callGeminiAPI(systemPrompt);
     loader.style.display = 'none';
-    if (!data) return;
+    if (!data || !data.candidates) return;
+
+    let rawText = data.candidates[0].content.parts[0].text.trim();
+    rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+    const steps = JSON.parse(rawText);
+
+    outputCard.innerHTML = '';
+    steps.forEach(function(step, index) {
+      const seed = Math.floor(Math.random() * 9999) + index;
+      const imgUrl = 'https://pollinations.ai' + encodeURIComponent(step.imagePrompt + ', clean educational illustration, high quality') + '?width=600&height=400&seed=' + seed + '&nologo=true';
+      const formattedExp = step.explanation.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+      outputCard.innerHTML +=
+        '<div class="mentor-step-card">' +
+          '<div class="mentor-step-text">' +
+            '<h3>' + step.stepTitle + '</h3>' +
+            '<p>' + formattedExp + '</p>' +
+          '</div>' +
+          '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" loading="lazy">' +
+        '</div>';
+    });
 
     wrapper.style.display = 'block';
-    if (data.candidates && data.candidates[0] && data.candidates[0].content.parts[0].text) {
-      outputCard.innerHTML = formatCleanText(data.candidates[0].content.parts[0].text);
-    } else if (data.error) {
-      outputCard.innerText = '❌ API Error: ' + data.error.message;
-    }
   } catch (error) {
     loader.style.display = 'none';
     wrapper.style.display = 'block';
-    outputCard.innerText = '❌ Network Error: ' + error.message;
+    outputCard.innerHTML = '<p style="color:red;">❌ Error generating visual lesson. Please try again! (' + error.message + ')</p>';
   }
 }
 
@@ -142,26 +162,20 @@ function speakMentorOutput() {
 function copyMentorOutput() {
   const text = document.getElementById('ai-output').innerText;
   navigator.clipboard.writeText(text);
-  alert('Lesson copied to clipboard!');
+  alert('3-Step Visual Lesson copied to clipboard!');
 }
 
+/* =========================================================
+   2. AI VIDEO GENERATOR (POLLINATIONS.AI) & PRO VIDEO EDITOR
+   ========================================================= */
 function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
   return new Promise(function(resolve) {
-    const cleanWords = keywords
-      .replace(/[^a-zA-Z0-9\s]/g, ' ')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 3)
-      .join(',');
+    const seed = Math.floor(Math.random() * 10000) + sceneIndex;
+    const promptQuery = encodeURIComponent(keywords + ', cinematic lighting, ultra detailed, 8k');
+    const url = 'https://pollinations.ai' + promptQuery + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true';
 
-    const queryTag = cleanWords || 'nature,sky,technology';
-    const lockId = Math.floor(Math.random() * 10000) + sceneIndex;
-
-    const url1 = 'https://loremflickr.com' + w + '/' + h + '/' + encodeURIComponent(queryTag) + '?lock=' + lockId;
-    const url2 = 'https://picsum.photos' + lockId + '/' + w + '/' + h;
-
-    const img1 = new Image();
-    img1.crossOrigin = 'anonymous';
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
     let done = false;
 
     const fallbackTimer = setTimeout(function() {
@@ -169,37 +183,25 @@ function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
         done = true;
         resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
       }
-    }, 9000);
+    }, 12000);
 
-    img1.onload = function() {
+    img.onload = function() {
       if (!done) {
         done = true;
         clearTimeout(fallbackTimer);
-        resolve(img1);
+        resolve(img);
       }
     };
 
-    img1.onerror = function() {
-      const img2 = new Image();
-      img2.crossOrigin = 'anonymous';
-      img2.onload = function() {
-        if (!done) {
-          done = true;
-          clearTimeout(fallbackTimer);
-          resolve(img2);
-        }
-      };
-      img2.onerror = function() {
-        if (!done) {
-          done = true;
-          clearTimeout(fallbackTimer);
-          resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
-        }
-      };
-      img2.src = url2;
+    img.onerror = function() {
+      if (!done) {
+        done = true;
+        clearTimeout(fallbackTimer);
+        resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
+      }
     };
 
-    img1.src = url1;
+    img.src = url;
   });
 }
 
@@ -223,33 +225,19 @@ function createIllustratedSceneCanvas(titleText, sceneIndex, w, h) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  ctx.beginPath();
-  ctx.arc(w / 2, h * 0.35, 55, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.font = '46px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('🎬', w / 2, h * 0.35 + 15);
-
-  ctx.font = 'bold 22px sans-serif';
+  ctx.font = 'bold 24px sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(titleText.substring(0, 38).toUpperCase(), w / 2, h * 0.35 + 90);
+  ctx.textAlign = 'center';
+  ctx.fillText(titleText.substring(0, 38).toUpperCase(), w / 2, h / 2);
   return c;
 }
 
 function autoAdjustRatioByDuration() {
   const dur = parseInt(document.getElementById('video-duration').value, 10);
   const ratioSelect = document.getElementById('video-aspect');
-  if (dur > 60) {
-    ratioSelect.value = '16:9';
-  } else {
-    ratioSelect.value = '9:16';
-  }
+  ratioSelect.value = dur > 60 ? '16:9' : '9:16';
   setupVideoCanvasDimensions();
-  if (generatedScenes.length > 0) {
-    drawSceneOnCanvas(0, 1.0, 0);
-  }
+  if (generatedScenes.length > 0) drawSceneOnCanvas(0, 1.0, 0);
 }
 
 function setupVideoCanvasDimensions() {
@@ -302,7 +290,7 @@ async function toggleVoiceRecording() {
       btn.style.color = '#ffffff';
       statusSpan.innerText = '🔴 Recording voiceover... Speak now!';
     } catch (err) {
-      alert('Please allow microphone access in your browser: ' + err.message);
+      alert('Please allow microphone access: ' + err.message);
     }
   } else {
     if (mediaRecorderVoice && mediaRecorderVoice.state !== 'inactive') {
@@ -339,12 +327,11 @@ async function createAutoShorts() {
   const canvas = document.getElementById('shorts-canvas');
 
   let sceneCount = 3;
-  if (selectedDurationSeconds === 5) sceneCount = 1;
+  if (selectedDurationSeconds === 5) sceneCount = 2;
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
   else if (selectedDurationSeconds === 60) sceneCount = 5;
-  else if (selectedDurationSeconds === 300) sceneCount = 8;
-  else if (selectedDurationSeconds === 900) sceneCount = 12;
+  else if (selectedDurationSeconds >= 300) sceneCount = 6;
 
   const statusBox = document.getElementById('auto-status');
   const statusText = document.getElementById('status-text');
@@ -357,38 +344,29 @@ async function createAutoShorts() {
   statusText.innerText = '⏳ Step 1/3: Writing ' + sceneCount + ' scenes for "' + topic + '"...';
 
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
-  const wordsPerScene = selectedDurationSeconds >= 60 ? 15 : 10;
-
   const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
     'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (around ' + wordsPerScene + ' words) ||| 2 or 3 simple English visual keywords for background photo (e.g. birds flying sky)\n' +
-    'Do not add numbers, bullets, or extra text. Just ' + sceneCount + ' lines separated by |||.';
+    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| English visual image prompt for this scene\n' +
+    'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
 
   try {
     const data = await callGeminiAPI(safePrompt);
     if (!data || !data.candidates) {
       statusBox.style.display = 'none';
-      if (data && data.error) alert('API Error: ' + data.error.message);
       return;
     }
 
     const rawText = data.candidates[0].content.parts[0].text.trim();
     const lines = rawText.split('\n').filter(function(line) { return line.indexOf('|||') !== -1; }).slice(0, sceneCount);
 
-    if (lines.length === 0) {
-      throw new Error('Could not format scenes properly. Please click Create AI Video again.');
-    }
-
     progressFill.style.width = '55%';
-    statusText.innerText = '🎨 Step 2/3: Loading ' + lines.length + ' real visuals matching your prompt...';
+    statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' AI visuals for your video...';
 
     generatedScenes = [];
-
     for (let i = 0; i < lines.length; i++) {
       const parts = lines[i].split('|||');
       const subtitle = parts[0].trim();
       const keywords = parts[1] ? parts[1].trim() : topic;
-
       const mediaObj = await fetchReliableTopicImage(keywords, i, canvas.width, canvas.height);
 
       generatedScenes.push({
@@ -402,7 +380,7 @@ async function createAutoShorts() {
 
     renderScenesTimelineUI();
     progressFill.style.width = '100%';
-    statusText.innerText = '✅ Step 3/3: Video Ready!';
+    statusText.innerText = '✅ Step 3/3: AI Video Ready!';
     
     setTimeout(function() {
       statusBox.style.display = 'none';
@@ -435,7 +413,6 @@ async function handleUserMediaUpload(event) {
   statusText.innerText = '📹 Loading your video clip(s) into Timeline Editor...';
 
   generatedScenes = [];
-
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const objectUrl = URL.createObjectURL(file);
@@ -502,7 +479,6 @@ async function appendMoreUserMedia(event) {
       });
     }
   }
-
   renderScenesTimelineUI();
 }
 
@@ -521,12 +497,8 @@ function loadVideoClipAsync(url) {
     video.muted = true;
     video.playsInline = true;
     video.preload = 'auto';
-    video.onloadedmetadata = function() {
-      video.currentTime = 0.1;
-    };
-    video.onseeked = function() {
-      resolve(video);
-    };
+    video.onloadedmetadata = function() { video.currentTime = 0.1; };
+    video.onseeked = function() { resolve(video); };
   });
 }
 
@@ -556,17 +528,17 @@ function renderScenesTimelineUI() {
           '<div class="scene-order-btns">' +
             '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', -1)">⬆️ Move Up</button>' +
             '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', 1)">⬇️ Move Down</button>' +
-            '<button class="mini-btn" style="color:#ef4444;" onclick="deleteSceneClip(' + i + ')">🗑️ Cut/Delete</button>' +
+            '<button class="mini-btn" style="color:#ef4444;" onclick="deleteSceneClip(' + i + ')">🗑️ Delete</button>' +
           '</div>' +
         '</div>' +
         trimHtml +
-        '<input type="text" class="scene-subtitle-edit" placeholder="Optional: Type subtitle or AI voiceover script for this part..." value="' + safeSub + '" oninput="updateSceneSubtitle(' + i + ', this.value)">' +
+        '<input type="text" class="scene-subtitle-edit" placeholder="Type subtitle or AI voiceover script..." value="' + safeSub + '" oninput="updateSceneSubtitle(' + i + ', this.value)">' +
         '<div style="display: flex; gap: 12px; align-items: center;">' +
           '<label style="font-size: 12.5px; color: #10b981; cursor: pointer; font-weight: bold;">' +
             '📂 Replace Media:' +
             '<input type="file" accept="video/*,image/*" style="display: none;" onchange="replaceSceneMedia(' + i + ', event)">' +
           '</label>' +
-          '<button class="mini-btn" onclick="previewSpecificClip(' + i + ')">👁️ Preview This Clip</button>' +
+          '<button class="mini-btn" onclick="previewSpecificClip(' + i + ')">👁️ Preview Clip</button>' +
         '</div>' +
       '</div>';
   });
@@ -576,9 +548,7 @@ function updateClipTrim(index, bound, val) {
   const num = Math.max(0, parseFloat(val) || 0);
   if (bound === 'start') {
     generatedScenes[index].trimStart = num;
-    if (generatedScenes[index].type === 'video') {
-      generatedScenes[index].media.currentTime = num;
-    }
+    if (generatedScenes[index].type === 'video') generatedScenes[index].media.currentTime = num;
   } else {
     generatedScenes[index].trimEnd = Math.max(generatedScenes[index].trimStart + 1, num);
   }
@@ -588,21 +558,16 @@ function updateClipTrim(index, bound, val) {
 async function splitVideoClip(index) {
   const scene = generatedScenes[index];
   if (scene.type !== 'video') return;
-
   const start = scene.trimStart || 0;
   const end = scene.trimEnd || scene.fullDuration || 10;
-  if (end - start < 2) {
-    alert('Clip is too short to split!');
-    return;
-  }
+  if (end - start < 2) return alert('Clip is too short to split!');
 
   const mid = Math.floor((start + end) / 2);
   const secondHalfVideo = await loadVideoClipAsync(scene.objectUrl);
   secondHalfVideo.currentTime = mid;
-
   scene.trimEnd = mid;
 
-  const secondScene = {
+  generatedScenes.splice(index + 1, 0, {
     type: 'video',
     objectUrl: scene.objectUrl,
     subtitle: scene.subtitle,
@@ -610,11 +575,8 @@ async function splitVideoClip(index) {
     trimStart: mid,
     trimEnd: end,
     fullDuration: scene.fullDuration
-  };
-
-  generatedScenes.splice(index + 1, 0, secondScene);
+  });
   renderScenesTimelineUI();
-  alert('Clip split at ' + mid + 's! You can now use Move Up / Move Down to place either part anywhere in your video.');
 }
 
 function moveSceneOrder(index, direction) {
@@ -628,10 +590,7 @@ function moveSceneOrder(index, direction) {
 }
 
 function deleteSceneClip(index) {
-  if (generatedScenes.length <= 1) {
-    alert('At least 1 clip must remain in the timeline.');
-    return;
-  }
+  if (generatedScenes.length <= 1) return alert('At least 1 clip must remain.');
   generatedScenes.splice(index, 1);
   renderScenesTimelineUI();
   drawSceneOnCanvas(0, 1.0, 0);
@@ -640,9 +599,7 @@ function deleteSceneClip(index) {
 function previewSpecificClip(index) {
   stopVideoPlayback();
   const scene = generatedScenes[index];
-  if (scene.type === 'video') {
-    scene.media.currentTime = scene.trimStart || 0;
-  }
+  if (scene.type === 'video') scene.media.currentTime = scene.trimStart || 0;
   drawSceneOnCanvas(index, 1.0, 0);
 }
 
@@ -659,26 +616,33 @@ async function replaceSceneMedia(sceneIndex, event) {
   if (file.type.indexOf('video/') === 0) {
     const videoEl = await loadVideoClipAsync(objectUrl);
     const dur = Math.round(videoEl.duration) || 10;
-    generatedScenes[sceneIndex].type = 'video';
-    generatedScenes[sceneIndex].objectUrl = objectUrl;
-    generatedScenes[sceneIndex].media = videoEl;
-    generatedScenes[sceneIndex].trimStart = 0;
-    generatedScenes[sceneIndex].trimEnd = dur;
-    generatedScenes[sceneIndex].fullDuration = dur;
+    generatedScenes[sceneIndex] = { type: 'video', objectUrl: objectUrl, subtitle: generatedScenes[sceneIndex].subtitle, media: videoEl, trimStart: 0, trimEnd: dur, fullDuration: dur };
   } else {
     const imgEl = await loadDirectFileImage(objectUrl);
-    generatedScenes[sceneIndex].type = 'image';
-    generatedScenes[sceneIndex].media = imgEl;
+    generatedScenes[sceneIndex] = { type: 'image', subtitle: generatedScenes[sceneIndex].subtitle, media: imgEl, trimStart: 0, trimEnd: 5 };
   }
-
   renderScenesTimelineUI();
   drawSceneOnCanvas(sceneIndex, 1.0, 0);
 }
 
+function applyVideoPreset(preset) {
+  const b = document.getElementById('vid-brightness');
+  const c = document.getElementById('vid-contrast');
+  const s = document.getElementById('vid-saturation');
+  if (preset === 'normal') { b.value = 100; c.value = 100; s.value = 100; }
+  if (preset === 'cinema') { b.value = 95; c.value = 125; s.value = 85; }
+  if (preset === 'vivid') { b.value = 108; c.value = 115; s.value = 145; }
+  if (preset === 'bw') { b.value = 100; c.value = 120; s.value = 0; }
+  refreshCurrentVideoFrame();
+}
+
+function updateVideoSpeed() {
+  const speed = document.getElementById('vid-speed').value;
+  document.getElementById('vid-speed-val').innerText = speed;
+}
+
 function refreshCurrentVideoFrame() {
-  if (generatedScenes.length > 0) {
-    drawSceneOnCanvas(currentPlaySceneIndex, 1.0, 0);
-  }
+  if (generatedScenes.length > 0) drawSceneOnCanvas(currentPlaySceneIndex, 1.0, 0);
 }
 
 function drawSceneOnCanvas(sceneIndex, zoomScale, frameTick) {
@@ -690,43 +654,31 @@ function drawSceneOnCanvas(sceneIndex, zoomScale, frameTick) {
   const tick = frameTick || 0;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const brightEl = document.getElementById('vid-brightness');
-  const contrastEl = document.getElementById('vid-contrast');
-  const satEl = document.getElementById('vid-saturation');
-  const textColorEl = document.getElementById('vid-text-color');
+  const bright = document.getElementById('vid-brightness').value;
+  const contrast = document.getElementById('vid-contrast').value;
+  const sat = document.getElementById('vid-saturation').value;
+  const userZoom = (document.getElementById('vid-zoom').value / 100);
+  const subColor = document.getElementById('vid-text-color').value;
+  const textPos = document.getElementById('vid-text-pos').value;
 
-  const bright = brightEl ? brightEl.value : 100;
-  const contrast = contrastEl ? contrastEl.value : 100;
-  const sat = satEl ? satEl.value : 100;
-  const subColor = textColorEl ? textColorEl.value : '#facc15';
-
-  if (document.getElementById('vid-bright-val')) document.getElementById('vid-bright-val').innerText = bright;
-  if (document.getElementById('vid-contrast-val')) document.getElementById('vid-contrast-val').innerText = contrast;
-  if (document.getElementById('vid-sat-val')) document.getElementById('vid-sat-val').innerText = sat;
+  document.getElementById('vid-bright-val').innerText = bright;
+  document.getElementById('vid-contrast-val').innerText = contrast;
+  document.getElementById('vid-sat-val').innerText = sat;
+  document.getElementById('vid-zoom-val').innerText = document.getElementById('vid-zoom').value;
 
   ctx.filter = 'brightness(' + bright + '%) contrast(' + contrast + '%) saturate(' + sat + '%)';
 
-  if (scene.type === 'video') {
-    ctx.drawImage(scene.media, 0, 0, canvas.width, canvas.height);
-  } else {
-    const w = canvas.width * zoomScale;
-    const h = canvas.height * zoomScale;
-    const panX = Math.sin(tick * 0.04) * 10;
-    const offsetX = ((canvas.width - w) / 2) + panX;
-    const offsetY = (canvas.height - h) / 2;
-    ctx.drawImage(scene.media, offsetX, offsetY, w, h);
-  }
+  const totalZoom = zoomScale * userZoom;
+  const w = canvas.width * totalZoom;
+  const h = canvas.height * totalZoom;
+  const panX = scene.type === 'image' ? Math.sin(tick * 0.04) * 10 : 0;
+  const offsetX = ((canvas.width - w) / 2) + panX;
+  const offsetY = (canvas.height - h) / 2;
 
+  ctx.drawImage(scene.media, offsetX, offsetY, w, h);
   ctx.filter = 'none';
 
   if (scene.subtitle && scene.subtitle.trim() !== '') {
-    const shadowStart = canvas.height * 0.62;
-    const gradient = ctx.createLinearGradient(0, shadowStart, 0, canvas.height);
-    gradient.addColorStop(0, 'rgba(0,0,0,0)');
-    gradient.addColorStop(1, 'rgba(0,0,0,0.85)');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, shadowStart, canvas.width, canvas.height - shadowStart);
-
     const fontSize = canvas.width > 600 ? 30 : 25;
     ctx.font = 'bold ' + fontSize + 'px sans-serif';
     ctx.fillStyle = subColor;
@@ -750,7 +702,11 @@ function drawSceneOnCanvas(sceneIndex, zoomScale, frameTick) {
     }
     lines.push(currentLine.trim());
 
-    let startY = (canvas.height * 0.80) - (lines.length * (fontSize * 0.5));
+    let baseRatio = 0.80;
+    if (textPos === 'top') baseRatio = 0.18;
+    else if (textPos === 'center') baseRatio = 0.50;
+
+    let startY = (canvas.height * baseRatio) - (lines.length * (fontSize * 0.5));
     lines.forEach(function(line, idx) {
       const yPos = startY + (idx * (fontSize + 10));
       ctx.strokeText(line, canvas.width / 2, yPos);
@@ -767,275 +723,105 @@ function togglePlayPauseVideo() {
     isPlaying = true;
     isPaused = false;
     playBtn.innerText = '⏸️ Pause';
-
     if (customVoiceAudio) {
       customVoiceAudio.currentTime = 0;
-      customVoiceAudio.play().catch(function() {});
-    }
-    playSceneSequence(currentPlaySceneIndex);
-  } else if (!isPaused) {
-    isPaused = true;
-    playBtn.innerText = '▶️ Resume';
-    clearInterval(activePlaybackInterval);
-    clearTimeout(sceneTimeoutId);
-    if ('speechSynthesis' in window) window.speechSynthesis.pause();
-    if (customVoiceAudio) customVoiceAudio.pause();
-    generatedScenes.forEach(function(s) {
-      if (s.type === 'video') s.media.pause();
-    });
-  } else {
-    isPaused = false;
-    playBtn.innerText = '⏸️ Pause';
-    if (customVoiceAudio) {
       customVoiceAudio.play();
-    } else if ('speechSynthesis' in window && window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
     }
     playSceneSequence(currentPlaySceneIndex);
+  } else {
+    stopVideoPlayback();
   }
+}
+
+function playSceneSequence(index) {
+  if (!isPlaying) return;
+  if (index >= generatedScenes.length) {
+    stopVideoPlayback();
+    currentPlaySceneIndex = 0;
+    drawSceneOnCanvas(0, 1.0, 0);
+    return;
+  }
+
+  currentPlaySceneIndex = index;
+  const scene = generatedScenes[index];
+  const speed = parseFloat(document.getElementById('vid-speed').value) || 1.0;
+
+  if (!customVoiceAudio && scene.subtitle) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(scene.subtitle);
+    utter.lang = document.getElementById('voice-lang').value;
+    utter.rate = speed;
+    window.speechSynthesis.speak(utter);
+  }
+
+  if (scene.type === 'video') {
+    scene.media.currentTime = scene.trimStart || 0;
+    scene.media.playbackRate = speed;
+    scene.media.play();
+  }
+
+  let tick = 0;
+  let zoom = 1.0;
+  clearInterval(activePlaybackInterval);
+  activePlaybackInterval = setInterval(function() {
+    tick++;
+    zoom += 0.0015;
+    drawSceneOnCanvas(index, zoom, tick);
+  }, 40);
+
+  const clipDurationMs = ((scene.trimEnd - scene.trimStart) * 1000) / speed;
+  clearTimeout(sceneTimeoutId);
+  sceneTimeoutId = setTimeout(function() {
+    if (scene.type === 'video') scene.media.pause();
+    playSceneSequence(index + 1);
+  }, clipDurationMs);
 }
 
 function stopVideoPlayback() {
   isPlaying = false;
-  isPaused = false;
-  currentPlaySceneIndex = 0;
   clearInterval(activePlaybackInterval);
   clearTimeout(sceneTimeoutId);
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  if (customVoiceAudio) {
-    customVoiceAudio.pause();
-    customVoiceAudio.currentTime = 0;
-  }
-  generatedScenes.forEach(function(s) {
-    if (s.type === 'video') {
-      s.media.pause();
-      s.media.currentTime = s.trimStart || 0;
-    }
-  });
-  const playBtn = document.getElementById('play-pause-btn');
-  if (playBtn) playBtn.innerText = '▶️ Play';
-  if (generatedScenes.length > 0) drawSceneOnCanvas(0, 1.0, 0);
+  window.speechSynthesis.cancel();
+  if (customVoiceAudio) customVoiceAudio.pause();
+  generatedScenes.forEach(function(s) { if (s.type === 'video') s.media.pause(); });
+  document.getElementById('play-pause-btn').innerText = '▶️ Play';
 }
 
-function playSceneSequence(sceneIdx) {
-  if (!isPlaying || isPaused) return;
-  if (sceneIdx >= generatedScenes.length) {
-    stopVideoPlayback();
-    return;
-  }
-
-  currentPlaySceneIndex = sceneIdx;
-  const scene = generatedScenes[sceneIdx];
-  const voiceLang = document.getElementById('voice-lang').value;
-
-  let clipDurationMs = Math.max(3000, (selectedDurationSeconds * 1000) / generatedScenes.length);
-
-  if (scene.type === 'video') {
-    const startSec = scene.trimStart || 0;
-    const endSec = scene.trimEnd || scene.fullDuration || 10;
-    scene.media.currentTime = startSec;
-    scene.media.play().catch(function() {});
-    clipDurationMs = Math.max(1000, (endSec - startSec) * 1000);
-  }
-
-  let scale = 1.0;
-  let tick = 0;
-  clearInterval(activePlaybackInterval);
-  activePlaybackInterval = setInterval(function() {
-    if (!isPaused) {
-      scale += 0.001;
-      tick++;
-      drawSceneOnCanvas(sceneIdx, scale, tick);
-
-      if (scene.type === 'video' && scene.media.currentTime >= (scene.trimEnd || 9999)) {
-        clearInterval(activePlaybackInterval);
-        scene.media.pause();
-        playSceneSequence(sceneIdx + 1);
-      }
-    }
-  }, 33);
-
-  const hasText = scene.subtitle && scene.subtitle.trim() !== '';
-
-  if (!customVoiceAudio && hasText && 'speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(scene.subtitle);
-    utterance.lang = voiceLang;
-    utterance.rate = 0.95;
-
-    const voices = window.speechSynthesis.getVoices();
-    const langPrefix = voiceLang.split('-')[0].toLowerCase();
-    const matchedVoice = voices.find(function(v) {
-      return v.lang.toLowerCase().indexOf(langPrefix) !== -1;
-    });
-    if (matchedVoice) utterance.voice = matchedVoice;
-
-    let advanced = false;
-    const goNext = function() {
-      if (advanced) return;
-      advanced = true;
-      clearTimeout(sceneTimeoutId);
-      if (isPlaying && !isPaused && currentPlaySceneIndex === sceneIdx) {
-        clearInterval(activePlaybackInterval);
-        if (scene.type === 'video') scene.media.pause();
-        playSceneSequence(sceneIdx + 1);
-      }
-    };
-
-    utterance.onend = goNext;
-    utterance.onerror = goNext;
-    window.speechSynthesis.speak(utterance);
-
-    const speechTimeout = scene.type === 'video' ? clipDurationMs : Math.max(3500, scene.subtitle.split(' ').length * 520);
-    sceneTimeoutId = setTimeout(goNext, speechTimeout);
-  } else {
-    sceneTimeoutId = setTimeout(function() {
-      if (isPlaying && !isPaused && currentPlaySceneIndex === sceneIdx) {
-        clearInterval(activePlaybackInterval);
-        if (scene.type === 'video') scene.media.pause();
-        playSceneSequence(sceneIdx + 1);
-      }
-    }, clipDurationMs);
-  }
-}
-
-async function exportAutoShortsVideo() {
+function exportAutoShortsVideo() {
   if (generatedScenes.length === 0) return;
-  stopVideoPlayback();
-
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
+  exportBtn.innerText = '⏳ Recording & Exporting Video...';
 
-  drawSceneOnCanvas(0, 1.0, 0);
+  const stream = canvas.captureStream(25);
+  const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+  let chunks = [];
 
-  let totalExportSec = 0;
-  generatedScenes.forEach(function(s) {
-    if (s.type === 'video') {
-      totalExportSec += Math.max(1, (s.trimEnd || 5) - (s.trimStart || 0));
-    } else {
-      totalExportSec += Math.max(2, Math.round(selectedDurationSeconds / generatedScenes.length));
-    }
-  });
-  totalExportSec = Math.min(totalExportSec, 120);
-
-  exportBtn.innerText = '⏺️ Exporting Video (' + totalExportSec + 's)...';
-  exportBtn.disabled = true;
-
-  const fps = 24;
-  const canvasStream = canvas.captureStream(fps);
-  let combinedStream = canvasStream;
-
-  let exportAudioEl = null;
-  if (customVoiceBlobUrl) {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      exportAudioEl = new Audio(customVoiceBlobUrl);
-      const source = audioCtx.createMediaElementSource(exportAudioEl);
-      const dest = audioCtx.createMediaStreamDestination();
-      source.connect(dest);
-      source.connect(audioCtx.destination);
-      combinedStream = new MediaStream(
-        canvasStream.getVideoTracks().concat(dest.stream.getAudioTracks())
-      );
-      exportAudioEl.play();
-    } catch (e) {
-      console.log('Audio merge fallback:', e);
-    }
-  }
-
-  let mimeType = '';
-  const possibleTypes = [
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm',
-    'video/mp4'
-  ];
-  for (let i = 0; i < possibleTypes.length; i++) {
-    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(possibleTypes[i])) {
-      mimeType = possibleTypes[i];
-      break;
-    }
-  }
-
-  let recorder;
-  try {
-    recorder = mimeType ? new MediaRecorder(combinedStream, { mimeType: mimeType }) : new MediaRecorder(combinedStream);
-  } catch (err) {
-    alert('Video export requires Chrome or Edge browser.');
-    exportBtn.innerText = '⬇️ Export & Download Video';
-    exportBtn.disabled = false;
-    return;
-  }
-
-  const chunks = [];
-  recorder.ondataavailable = function(e) {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
-  };
-
+  recorder.ondataavailable = function(e) { if (e.data.size > 0) chunks.push(e.data); };
   recorder.onstop = function() {
-    generatedScenes.forEach(function(s) {
-      if (s.type === 'video') s.media.pause();
-    });
-    if (exportAudioEl) exportAudioEl.pause();
-
-    const finalType = mimeType || 'video/webm';
-    const ext = finalType.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
-    const blob = new Blob(chunks, { type: finalType });
+    const blob = new Blob(chunks, { type: 'video/webm' });
     const url = URL.createObjectURL(blob);
-
     const a = document.createElement('a');
-    a.style.display = 'none';
     a.href = url;
-    a.download = 'SkillSphere-Edited-Video.' + ext;
-    document.body.appendChild(a);
+    a.download = 'SkillSphere-AI-Video.webm';
     a.click();
-
-    setTimeout(function() {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 1000);
-
     exportBtn.innerText = '⬇️ Export & Download Video';
-    exportBtn.disabled = false;
   };
 
-  recorder.start(250);
+  recorder.start();
+  currentPlaySceneIndex = 0;
+  togglePlayPauseVideo();
 
-  function renderExportScene(idx) {
-    if (idx >= generatedScenes.length) {
-      if (recorder.state !== 'inactive') recorder.stop();
-      return;
-    }
-
-    const scene = generatedScenes[idx];
-    let durSec = scene.type === 'video'
-      ? Math.max(1, (scene.trimEnd || 5) - (scene.trimStart || 0))
-      : Math.max(2, Math.round(totalExportSec / generatedScenes.length));
-
-    if (scene.type === 'video') {
-      scene.media.currentTime = scene.trimStart || 0;
-      scene.media.play().catch(function() {});
-    }
-
-    let frame = 0;
-    const maxFrames = durSec * fps;
-    const stepInterval = setInterval(function() {
-      const zoom = 1.0 + (frame * 0.0008);
-      drawSceneOnCanvas(idx, zoom, frame);
-      frame++;
-
-      if (frame >= maxFrames) {
-        clearInterval(stepInterval);
-        if (scene.type === 'video') scene.media.pause();
-        renderExportScene(idx + 1);
-      }
-    }, 1000 / fps);
-  }
-
-  renderExportScene(0);
+  const totalSec = generatedScenes.reduce(function(acc, s) { return acc + (s.trimEnd - s.trimStart); }, 0);
+  setTimeout(function() {
+    stopVideoPlayback();
+    recorder.stop();
+  }, totalSec * 1000);
 }
 
+/* =========================================================
+   3. PRO PHOTO & THUMBNAIL STUDIO
+   ========================================================= */
 function loadImageToEditor(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -1052,27 +838,14 @@ function loadImageToEditor(event) {
 }
 
 function applyPreset(type) {
-  if (type === 'vivid') {
-    document.getElementById('brightness').value = 108;
-    document.getElementById('contrast').value = 122;
-    document.getElementById('saturation').value = 145;
-    document.getElementById('hue').value = 0;
-  } else if (type === 'bw') {
-    document.getElementById('brightness').value = 105;
-    document.getElementById('contrast').value = 130;
-    document.getElementById('saturation').value = 0;
-    document.getElementById('hue').value = 0;
-  } else if (type === 'vintage') {
-    document.getElementById('brightness').value = 105;
-    document.getElementById('contrast').value = 95;
-    document.getElementById('saturation').value = 75;
-    document.getElementById('hue').value = 25;
-  } else if (type === 'warm') {
-    document.getElementById('brightness').value = 106;
-    document.getElementById('contrast').value = 110;
-    document.getElementById('saturation').value = 125;
-    document.getElementById('hue').value = 350;
-  }
+  const b = document.getElementById('brightness');
+  const c = document.getElementById('contrast');
+  const s = document.getElementById('saturation');
+  const h = document.getElementById('hue');
+  if (type === 'vivid') { b.value = 110; c.value = 120; s.value = 150; h.value = 0; }
+  if (type === 'bw') { b.value = 105; c.value = 130; s.value = 0; h.value = 0; }
+  if (type === 'vintage') { b.value = 105; c.value = 90; s.value = 70; h.value = 25; }
+  if (type === 'warm') { b.value = 108; c.value = 110; s.value = 125; h.value = 15; }
   applyFilters();
 }
 
@@ -1080,8 +853,6 @@ function applyFilters() {
   if (!uploadedImage) return;
   const canvas = document.getElementById('editor-canvas');
   const ctx = canvas.getContext('2d');
-  canvas.width = uploadedImage.width;
-  canvas.height = uploadedImage.height;
 
   const bright = document.getElementById('brightness').value;
   const contrast = document.getElementById('contrast').value;
@@ -1099,23 +870,25 @@ function applyFilters() {
   document.getElementById('hue-val').innerText = hue;
   document.getElementById('border-val').innerText = border;
 
+  canvas.width = uploadedImage.width;
+  canvas.height = uploadedImage.height;
+
   ctx.filter = 'brightness(' + bright + '%) contrast(' + contrast + '%) saturate(' + sat + '%) blur(' + blur + 'px) hue-rotate(' + hue + 'deg)';
-  ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(uploadedImage, 0, 0);
   ctx.filter = 'none';
 
   if (border > 0) {
-    const scaledBorder = Math.floor((border / 400) * canvas.width);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = scaledBorder * 2;
+    ctx.strokeStyle = textColor;
+    ctx.lineWidth = border * 2;
     ctx.strokeRect(0, 0, canvas.width, canvas.height);
   }
 
   if (text.trim() !== '') {
-    const fontSize = Math.max(30, Math.floor(canvas.width / 14));
+    const fontSize = Math.max(36, Math.floor(canvas.width / 15));
     ctx.font = 'bold ' + fontSize + 'px sans-serif';
     ctx.fillStyle = textColor;
     ctx.strokeStyle = '#000000';
-    ctx.lineWidth = Math.max(5, Math.floor(fontSize / 8));
+    ctx.lineWidth = Math.max(6, fontSize / 8);
     ctx.textAlign = 'center';
     ctx.strokeText(text, canvas.width / 2, canvas.height - fontSize);
     ctx.fillText(text, canvas.width / 2, canvas.height - fontSize);
@@ -1130,86 +903,59 @@ function resetEditor() {
   document.getElementById('hue').value = 0;
   document.getElementById('frame-border').value = 0;
   document.getElementById('overlay-text').value = '';
-  document.getElementById('text-color').value = '#facc15';
   applyFilters();
 }
 
 function downloadEditedPhoto() {
   const canvas = document.getElementById('editor-canvas');
   const link = document.createElement('a');
-  link.download = 'SkillSphere-Pro-Photo.png';
+  link.download = 'SkillSphere-Edited-Photo.png';
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
 
+/* =========================================================
+   4. AUTO CV BUILDER
+   ========================================================= */
 function loadCVPhoto(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
-    cvPhotoDataUrl = e.target.result;
-    alert('Profile photo attached to CV!');
-  };
+  reader.onload = function(e) { cvPhotoDataUrl = e.target.result; };
   reader.readAsDataURL(file);
 }
 
-async function generateAutoCV() {
-  const name = document.getElementById('cv-name').value.trim();
-  const role = document.getElementById('cv-role').value.trim();
-  const contact = document.getElementById('cv-contact').value.trim();
-  const education = document.getElementById('cv-education').value.trim();
-  const skills = document.getElementById('cv-skills').value.trim();
-  const experience = document.getElementById('cv-experience').value.trim();
+function generateAutoCV() {
+  const name = document.getElementById('cv-name').value.trim() || 'Your Full Name';
+  const role = document.getElementById('cv-role').value.trim() || 'Professional Title';
+  const contact = document.getElementById('cv-contact').value.trim() || 'email@example.com | +8801XXXXXXXXX | Bangladesh';
+  const edu = document.getElementById('cv-education').value.trim() || 'Bachelor Degree / Higher Secondary';
+  const skills = document.getElementById('cv-skills').value.trim() || 'Communication, Problem Solving, Digital Tools';
+  const exp = document.getElementById('cv-experience').value.trim() || 'Developed practical projects & collaborative work';
   const themeColor = document.getElementById('cv-theme').value;
 
-  if (!name || !role) {
-    alert('Please enter your Full Name and Target Job Title!');
-    return;
-  }
+  const photoHtml = cvPhotoDataUrl ? '<img src="' + cvPhotoDataUrl + '" class="cv-photo-preview" style="border-color:' + themeColor + ';">' : '';
 
-  const loader = document.getElementById('cv-loader');
-  const wrapper = document.getElementById('cv-result-wrapper');
   const paper = document.getElementById('cv-preview-paper');
+  paper.innerHTML =
+    '<div class="cv-header-flex" style="border-bottom-color:' + themeColor + ';">' +
+      '<div>' +
+        '<h1 style="color:' + themeColor + '; font-size:26px;">' + name + '</h1>' +
+        '<p style="font-weight:bold; font-size:16px; color:#334155;">' + role + '</p>' +
+        '<p style="font-size:13.5px; color:#64748b;">' + contact + '</p>' +
+      '</div>' +
+      photoHtml +
+    '</div>' +
+    '<h3 style="color:' + themeColor + ';">PROFESSIONAL SUMMARY</h3>' +
+    '<p>Dedicated and detail-oriented ' + role + ' with strong expertise in ' + skills + '. Passionate about delivering high-quality results and continuous growth.</p>' +
+    '<h3 style="color:' + themeColor + ';">KEY SKILLS</h3>' +
+    '<p>' + skills + '</p>' +
+    '<h3 style="color:' + themeColor + ';">EXPERIENCE & PROJECTS</h3>' +
+    '<p>' + exp + '</p>' +
+    '<h3 style="color:' + themeColor + ';">EDUCATION</h3>' +
+    '<p>' + edu + '</p>';
 
-  loader.style.display = 'block';
-  wrapper.style.display = 'none';
-
-  const cvPrompt = 'Write the body sections for a modern ATS-friendly professional CV in English for:\n' +
-    'Name: ' + name + ', Role: ' + role + ', Education: ' + (education || 'Relevant Academic Background') + ', Skills: ' + (skills || 'Communication, Digital Tools') + ', Projects/Experience: ' + (experience || 'Practical Projects') + '.\n' +
-    'Format strictly with clean HTML tags:\n' +
-    '- Use <h3 style="color:' + themeColor + ';"> for headings: Professional Summary, Core Skills, Projects & Experience, Education.\n' +
-    '- Write a compelling 3-line Professional Summary.\n' +
-    '- Use <ul> and <li> for clean bullet points.\n' +
-    '- Do not include markdown backticks or header name/contact (header is rendered separately).';
-
-  try {
-    const data = await callGeminiAPI(cvPrompt);
-    loader.style.display = 'none';
-
-    if (data && data.candidates && data.candidates[0]) {
-      let bodyHtml = data.candidates[0].content.parts[0].text.trim().replace(/```html|```/g, '');
-      const photoHtml = cvPhotoDataUrl
-        ? '<img src="' + cvPhotoDataUrl + '" class="cv-photo-preview" style="border-color:' + themeColor + ';">'
-        : '';
-
-      paper.innerHTML =
-        '<div class="cv-header-flex" style="border-color:' + themeColor + ';">' +
-          '<div>' +
-            '<h2 style="color:' + themeColor + '; font-size:26px;">' + name + '</h2>' +
-            '<p style="font-weight:700; font-size:16px;">' + role + '</p>' +
-            '<p style="font-size:13.5px; color:#475569;">' + (contact || '') + '</p>' +
-          '</div>' +
-          photoHtml +
-        '</div>' +
-        bodyHtml;
-      wrapper.style.display = 'block';
-    } else {
-      alert('Could not generate CV. Please try again.');
-    }
-  } catch (error) {
-    loader.style.display = 'none';
-    alert('Error generating CV: ' + error.message);
-  }
+  document.getElementById('cv-result-wrapper').style.display = 'block';
 }
 
 function printOrSaveCV() {
@@ -1219,95 +965,103 @@ function printOrSaveCV() {
 function copyCVText() {
   const text = document.getElementById('cv-preview-paper').innerText;
   navigator.clipboard.writeText(text);
-  alert('CV copied to clipboard!');
+  alert('CV text copied to clipboard!');
 }
 
-async function generateFreeImage() {
-  const promptText = document.getElementById('image-prompt-input').value.trim();
-  const ratioVal = document.getElementById('img-ratio').value.split('x');
-  const width = parseInt(ratioVal[0], 10);
-  const height = parseInt(ratioVal[1], 10);
+/* =========================================================
+   5. FREE AI IMAGE CREATOR (INSTANT POLLINATIONS.AI)
+   ========================================================= */
+function generateFreeImage() {
+  const promptInput = document.getElementById('image-prompt-input').value.trim();
+  const style = document.getElementById('img-style').value;
+  const ratio = document.getElementById('img-ratio').value.split('x');
 
-  if (!promptText) {
-    alert('Please describe the image you want to create!');
+  if (!promptInput) {
+    alert('দয়া করে ছবির বর্ণনা (Prompt) লিখুন!');
     return;
   }
 
-  const imgLoader = document.getElementById('img-loader');
-  const previewBox = document.getElementById('generated-image-box');
-  const imgElement = document.getElementById('ai-generated-img');
+  const loader = document.getElementById('img-loader');
+  const box = document.getElementById('generated-image-box');
+  const img = document.getElementById('ai-generated-img');
 
-  imgLoader.style.display = 'block';
-  previewBox.style.display = 'none';
+  loader.style.display = 'block';
+  box.style.display = 'none';
 
-  let keywords = promptText;
-  try {
-    const transData = await callGeminiAPI('Extract 2 or 3 simple English visual nouns/keywords from this image idea (return ONLY 2-3 comma-separated English words, nothing else): "' + promptText + '"');
-    if (transData && transData.candidates && transData.candidates[0]) {
-      keywords = transData.candidates[0].content.parts[0].text.trim();
-    }
-  } catch (e) {
-    keywords = 'nature,landscape,sky';
+  const fullPrompt = encodeURIComponent
+/* =========================================================
+   5. FREE AI IMAGE CREATOR (INSTANT POLLINATIONS.AI)
+   ========================================================= */
+function generateFreeImage() {
+  const promptInput = document.getElementById('image-prompt-input').value.trim();
+  const style = document.getElementById('img-style').value;
+  const ratio = document.getElementById('img-ratio').value.split('x');
+
+  if (!promptInput) {
+    alert('দয়া করে ছবির বর্ণনা (Prompt) লিখুন!');
+    return;
   }
 
-  const loadedVisual = await fetchReliableTopicImage(keywords, Math.floor(Math.random() * 50), width, height);
+  const loader = document.getElementById('img-loader');
+  const box = document.getElementById('generated-image-box');
+  const img = document.getElementById('ai-generated-img');
 
-  if (loadedVisual.tagName === 'CANVAS') {
-    imgElement.src = loadedVisual.toDataURL('image/png');
-  } else {
-    imgElement.src = loadedVisual.src;
-  }
+  loader.style.display = 'block';
+  box.style.display = 'none';
 
-  imgLoader.style.display = 'none';
-  previewBox.style.display = 'block';
+  const fullPrompt = encodeURIComponent(promptInput + ', ' + style + ', masterpiece, clean, no watermark');
+  const seed = Math.floor(Math.random() * 100000);
+  const url = 'https://pollinations.ai' + fullPrompt + '?width=' + ratio[0] + '&height=' + ratio[1] + '&seed=' + seed + '&nologo=true';
+
+  img.onload = function() {
+    loader.style.display = 'none';
+    box.style.display = 'block';
+  };
+
+  img.onerror = function() {
+    loader.innerText = '❌ ছবি লোড হতে সমস্যা হয়েছে, আবার চেষ্টা করুন।';
+  };
+
+  img.src = url;
 }
 
 async function downloadGeneratedImage() {
   const img = document.getElementById('ai-generated-img');
+  if (!img.src) return;
   try {
     const response = await fetch(img.src);
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'SkillSphere-Clean-Art.png';
-    link.click();
-    URL.revokeObjectURL(url);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'SkillSphere-AI-Art.jpg';
+    a.click();
   } catch (e) {
-    const link = document.createElement('a');
-    link.href = img.src;
-    link.target = '_blank';
-    link.download = 'SkillSphere-Clean-Art.png';
-    link.click();
+    window.open(img.src, '_blank');
   }
 }
 
+/* =========================================================
+   6. FOOTER MODAL
+   ========================================================= */
 function showInfo(type) {
   const modal = document.getElementById('info-modal');
   const title = document.getElementById('modal-title');
   const body = document.getElementById('modal-body');
 
   if (type === 'founder') {
-    title.innerText = '👨‍💻 Founder & Lead Developer';
-    body.innerHTML =
-      '<p><strong>Name:</strong> Anirban Mallick</p>' +
-      '<p><strong>Background:</strong> Computer Science and Engineering (CSE)</p>' +
-      '<p style="margin-top: 10px;"><strong>Mission:</strong> To make AI education, video/photo creation, and career tools 100% free and accessible worldwide.</p>';
+    title.innerText = '👨‍💻 About the Founder';
+    body.innerHTML = '<p><strong>Anirban Mallick</strong> (B.Sc. in Computer Science & Engineering) built SkillSphere AI to make AI education, video creation, and career tools accessible to everyone in Bangla and English.</p>';
   } else if (type === 'about') {
     title.innerText = '🌐 About SkillSphere AI';
-    body.innerHTML =
-      '<p><strong>SkillSphere AI</strong> is an all-in-one learning and content creation studio founded by <strong>Anirban Mallick</strong>.</p>';
+    body.innerHTML = '<p>SkillSphere AI is an all-in-one browser-based AI learning and content creation studio.</p>';
   } else if (type === 'privacy') {
     title.innerText = '🔒 Privacy Policy';
-    body.innerHTML =
-      '<p>Your privacy comes first. All uploaded phone videos, photos, and CVs are processed directly inside your browser and are never saved on external servers.</p>';
-  } else if (type === 'contact') {
-    title.innerText = '📩 Contact Us';
-    body.innerHTML =
-      '<p><strong>Founder:</strong> Anirban Mallick (CSE)</p>' +
-      '<p><strong>Email:</strong> support@skillsphereai.com</p>';
+    body.innerHTML = '<p>All video editing, photo adjustments, and CV generation run locally in your browser. We do not store your personal files.</p>';
+  } else {
+    title.innerText = '📞 Contact Us';
+    body.innerHTML = '<p>For support, collaborations, or inquiries, reach out via our official channels.</p>';
   }
-
   modal.style.display = 'flex';
 }
 
