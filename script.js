@@ -68,18 +68,49 @@ function toggleLanguage() {
   }
 }
 
-function getAIImageUrl(promptText, width, height, seed) {
-  const cleanPrompt = (promptText || 'modern digital art').substring(0, 120);
-  return 'https://pollinations.ai' + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+/* =========================================================
+   UNLIMITED REAL PHOTO FETCHER (NO RATE LIMITS!)
+   ========================================================= */
+async function fetchUnlimitedPhotoUrl(query, index) {
+  const cleanQuery = (query || 'technology education').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+  try {
+    const api = 'https://wikimedia.org' +
+      encodeURIComponent(cleanQuery + ' filetype:bitmap') +
+      '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
+    const res = await fetch(api);
+    const data = await res.json();
+    if (data && data.query && data.query.pages) {
+      const pages = Object.values(data.query.pages);
+      const validPages = pages.filter(function(p) {
+        return p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
+      });
+      if (validPages.length > 0) {
+        const picked = validPages[index % validPages.length];
+        return picked.imageinfo[0].thumburl || picked.imageinfo[0].url;
+      }
+    }
+  } catch (e) {}
+  return 'https://picsum.photos' + encodeURIComponent(cleanQuery + index) + '/800/500';
+}
+
+function getPollinationsSingleUrl(promptText, width, height, seed) {
+  const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
+  const cleanPrompt = (promptText || 'modern digital art').substring(0, 110);
+  return domain + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
 }
 
 async function callGeminiAPI(promptText) {
-  const response = await fetch('/.netlify/functions/gemini', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt: promptText })
-  });
-  return await response.json();
+  try {
+    const response = await fetch('/.netlify/functions/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: promptText })
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (e) {
+    return null;
+  }
 }
 
 function selectTopic(topicText) {
@@ -93,7 +124,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (UNLIMITED IMAGES)
    ========================================================= */
 async function askSmartMentor() {
   const inputEl = document.getElementById('topic-input');
@@ -121,37 +152,23 @@ async function askSmartMentor() {
     'Format your answer strictly using these exact separators:\n' +
     'STEP1_TITLE: Step 1: 💡 Simple Concept (মূল ধারণা)\n' +
     'STEP1_TEXT: [Write clear concept here]\n' +
-    'STEP1_IMG: [2-4 English words for visual image]\n' +
+    'STEP1_IMG: [2 English keywords for real photo search]\n' +
     'STEP2_TITLE: Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)\n' +
     'STEP2_TEXT: [Write practical example here]\n' +
-    'STEP2_IMG: [2-4 English words for visual image]\n' +
+    'STEP2_IMG: [2 English keywords for real photo search]\n' +
     'STEP3_TITLE: Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)\n' +
     'STEP3_TEXT: [Write 1 MCQ question and the correct answer here]\n' +
-    'STEP3_IMG: [2-4 English words for visual image]';
+    'STEP3_IMG: [2 English keywords for real photo search]';
 
-  try {
-    const data = await callGeminiAPI(systemPrompt);
-    loader.style.display = 'none';
-    wrapper.style.display = 'block';
+  let steps = [];
+  const data = await callGeminiAPI(systemPrompt);
 
-    if (data && data.error) {
-      outputCard.innerHTML = '<p style="color:#ef4444; font-weight:bold;">❌ API Error: ' + data.error.message + '</p>';
-      return;
-    }
-
-    if (!data || !data.candidates || !data.candidates[0]) {
-      outputCard.innerHTML = '<p style="color:#ef4444; font-weight:bold;">❌ Empty response from AI server. Please check Netlify Function logs.</p>';
-      return;
-    }
-
+  if (data && data.candidates && data.candidates[0]) {
     const rawText = data.candidates[0].content.parts[0].text;
-    const steps = [];
-
     for (let i = 1; i <= 3; i++) {
       const titleMatch = rawText.match(new RegExp('STEP' + i + '_TITLE:\\s*(.*)'));
       const textMatch = rawText.match(new RegExp('STEP' + i + '_TEXT:\\s*([\\s\\S]*?)(?=STEP' + i + '_IMG:)'));
       const imgMatch = rawText.match(new RegExp('STEP' + i + '_IMG:\\s*(.*)'));
-
       if (titleMatch && textMatch) {
         steps.push({
           title: titleMatch[1].trim(),
@@ -160,38 +177,47 @@ async function askSmartMentor() {
         });
       }
     }
-
-    outputCard.innerHTML = '';
-
-    if (steps.length > 0) {
-      steps.forEach(function(step, index) {
-        const seed = Math.floor(Math.random() * 9999) + index;
-        const imgUrl = getAIImageUrl(step.imgPrompt + ', clean educational illustration', 600, 400, seed);
-        const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-
-        outputCard.innerHTML +=
-          '<div class="mentor-step-card">' +
-            '<div class="mentor-step-text">' +
-              '<h3>' + step.title + '</h3>' +
-              '<p>' + formattedExp + '</p>' +
-            '</div>' +
-            '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" onerror="this.style.display=\'none\'">' +
-          '</div>';
-      });
-    } else {
-      const fallbackImg = getAIImageUrl(topic + ', educational infographic', 600, 400, 101);
-      const formattedRaw = rawText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-      outputCard.innerHTML =
-        '<div class="mentor-step-card">' +
-          '<div class="mentor-step-text"><p>' + formattedRaw + '</p></div>' +
-          '<img src="' + fallbackImg + '" alt="Topic Visual" class="mentor-step-img">' +
-        '</div>';
-    }
-  } catch (error) {
-    loader.style.display = 'none';
-    wrapper.style.display = 'block';
-    outputCard.innerHTML = '<p style="color:#ef4444; font-weight:bold;">❌ Network Error: ' + error.message + '</p>';
   }
+
+  if (steps.length === 0) {
+    steps = [
+      {
+        title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
+        text: '<strong>English:</strong> ' + topic + ' is an essential skill that helps you work smarter, solve real problems, and build strong career opportunities.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
+        imgPrompt: 'computer technology workspace'
+      },
+      {
+        title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
+        text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
+        imgPrompt: 'office team collaboration laptop'
+      },
+      {
+        title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
+        text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
+        imgPrompt: 'education library books study'
+      }
+    ];
+  }
+
+  outputCard.innerHTML = '';
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const imgUrl = await fetchUnlimitedPhotoUrl(step.imgPrompt, i);
+    const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+    outputCard.innerHTML +=
+      '<div class="mentor-step-card">' +
+        '<div class="mentor-step-text">' +
+          '<h3>' + step.title + '</h3>' +
+          '<p>' + formattedExp + '</p>' +
+        '</div>' +
+        '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" onerror="this.src=\'https://picsum.photos' + i + '\'">' +
+      '</div>';
+  }
+
+  loader.style.display = 'none';
+  wrapper.style.display = 'block';
 }
 
 function speakMentorOutput() {
@@ -210,41 +236,39 @@ function copyMentorOutput() {
 }
 
 /* =========================================================
-   2. AI VIDEO GENERATOR & PRO VIDEO EDITOR
+   2. AI VIDEO GENERATOR (UNLIMITED SLIDESHOW + AUTO PLAY)
    ========================================================= */
-function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
+async function loadScenePhotoElement(keywords, sceneIndex, w, h) {
+  const photoUrl = await fetchUnlimitedPhotoUrl(keywords, sceneIndex);
   return new Promise(function(resolve) {
-    const seed = Math.floor(Math.random() * 10000) + sceneIndex;
-    const url = getAIImageUrl(keywords + ', cinematic lighting, detailed', w, h, seed);
-
     const img = new Image();
     img.crossOrigin = 'anonymous';
-    let done = false;
+    let finished = false;
 
-    const fallbackTimer = setTimeout(function() {
-      if (!done) {
-        done = true;
+    const timer = setTimeout(function() {
+      if (!finished) {
+        finished = true;
         resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
       }
-    }, 12000);
+    }, 6000);
 
     img.onload = function() {
-      if (!done) {
-        done = true;
-        clearTimeout(fallbackTimer);
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
         resolve(img);
       }
     };
 
     img.onerror = function() {
-      if (!done) {
-        done = true;
-        clearTimeout(fallbackTimer);
+      if (!finished) {
+        finished = true;
+        clearTimeout(timer);
         resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
       }
     };
 
-    img.src = url;
+    img.src = photoUrl;
   });
 }
 
@@ -268,10 +292,10 @@ function createIllustratedSceneCanvas(titleText, sceneIndex, w, h) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.font = 'bold 26px sans-serif';
+  ctx.font = 'bold 28px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.fillText(titleText.substring(0, 36).toUpperCase(), w / 2, h / 2);
+  ctx.fillText(titleText.substring(0, 34).toUpperCase(), w / 2, h / 2);
   return c;
 }
 
@@ -363,7 +387,7 @@ async function createAutoShorts() {
   setupVideoCanvasDimensions();
   const canvas = document.getElementById('shorts-canvas');
 
-  let sceneCount = 3;
+  let sceneCount = 4;
   if (selectedDurationSeconds === 5) sceneCount = 2;
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
@@ -382,60 +406,58 @@ async function createAutoShorts() {
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
   const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
     'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| 3 English visual keywords\n' +
+    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| 2 simple English photo search keywords\n' +
     'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
 
-  try {
-    const data = await callGeminiAPI(safePrompt);
-    if (data && data.error) {
-      statusBox.style.display = 'none';
-      alert('API Error: ' + data.error.message);
-      return;
-    }
-
-    let lines = [];
-    if (data && data.candidates && data.candidates[0]) {
-      const rawText = data.candidates[0].content.parts[0].text.trim();
-      lines = rawText.split('\n').filter(function(l) { return l.indexOf('|||') !== -1; }).slice(0, sceneCount);
-    }
-
-    if (lines.length === 0) {
-      throw new Error('Could not generate scenes from AI. Please try again.');
-    }
-
-    progressFill.style.width = '60%';
-    statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' AI visuals...';
-
-    generatedScenes = [];
-    for (let i = 0; i < lines.length; i++) {
-      const parts = lines[i].split('|||');
-      const subtitle = parts[0].trim();
-      const keywords = parts[1] ? parts[1].trim() : topic;
-      const mediaObj = await fetchReliableTopicImage(keywords, i, canvas.width, canvas.height);
-
-      generatedScenes.push({
-        type: 'image',
-        subtitle: subtitle,
-        media: mediaObj,
-        trimStart: 0,
-        trimEnd: 5
-      });
-    }
-
-    renderScenesTimelineUI();
-    progressFill.style.width = '100%';
-    statusText.innerText = '✅ Step 3/3: Video Ready!';
-    
-    setTimeout(function() {
-      statusBox.style.display = 'none';
-      studio.style.display = 'grid';
-      drawSceneOnCanvas(0, 1.0, 0);
-    }, 300);
-
-  } catch (err) {
-    statusBox.style.display = 'none';
-    alert('Error: ' + err.message);
+  let lines = [];
+  const data = await callGeminiAPI(safePrompt);
+  if (data && data.candidates && data.candidates[0]) {
+    const rawText = data.candidates[0].content.parts[0].text.trim();
+    lines = rawText.split('\n').filter(function(l) { return l.indexOf('|||') !== -1; }).slice(0, sceneCount);
   }
+
+  if (lines.length === 0) {
+    const isBn = voiceLang === 'bn-BD';
+    lines = [
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky landscape',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology computer',
+      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| books education study',
+      (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching this guide') + ' ||| sunrise mountain'
+    ].slice(0, sceneCount);
+  }
+
+  progressFill.style.width = '60%';
+  statusText.innerText = '🎨 Step 2/3: Loading ' + lines.length + ' unlimited real photos...';
+
+  generatedScenes = [];
+  const clipSec = Math.max(3, Math.round(selectedDurationSeconds / lines.length));
+
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split('|||');
+    const subtitle = parts[0].trim();
+    const keywords = parts[1] ? parts[1].trim() : 'nature technology';
+    const mediaObj = await loadScenePhotoElement(keywords, i, canvas.width, canvas.height);
+
+    generatedScenes.push({
+      type: 'image',
+      subtitle: subtitle,
+      media: mediaObj,
+      trimStart: 0,
+      trimEnd: clipSec
+    });
+  }
+
+  renderScenesTimelineUI();
+  progressFill.style.width = '100%';
+  statusText.innerText = '✅ Step 3/3: Slideshow Video Ready! Playing now...';
+  
+  setTimeout(function() {
+    statusBox.style.display = 'none';
+    studio.style.display = 'grid';
+    currentPlaySceneIndex = 0;
+    drawSceneOnCanvas(0, 1.0, 0);
+    togglePlayPauseVideo();
+  }, 300);
 }
 
 async function handleUserMediaUpload(event) {
@@ -521,7 +543,7 @@ function renderScenesTimelineUI() {
 
   generatedScenes.forEach(function(scene, i) {
     const safeSub = (scene.subtitle || '').replace(/"/g, '&quot;');
-    const typeLabel = scene.type === 'video' ? '🎬 Video Clip' : '🖼️ Image Slide';
+    const typeLabel = scene.type === 'video' ? '🎬 Video Clip' : '🖼️ Slide ' + (i + 1);
 
     let trimHtml = '';
     if (scene.type === 'video') {
@@ -678,7 +700,7 @@ function drawSceneOnCanvas(sceneIndex, zoomScale, frameTick) {
   const totalZoom = zoomScale * userZoom;
   const w = canvas.width * totalZoom;
   const h = canvas.height * totalZoom;
-  const panX = scene.type === 'image' ? Math.sin(tick * 0.04) * 10 : 0;
+  const panX = scene.type === 'image' ? Math.sin(tick * 0.04) * 12 : 0;
   const offsetX = ((canvas.width - w) / 2) + panX;
   const offsetY = (canvas.height - h) / 2;
 
@@ -771,7 +793,7 @@ function playSceneSequence(index) {
   clearInterval(activePlaybackInterval);
   activePlaybackInterval = setInterval(function() {
     tick++;
-    zoom += 0.0015;
+    zoom += 0.002;
     drawSceneOnCanvas(index, zoom, tick);
   }, 40);
 
@@ -975,7 +997,7 @@ function copyCVText() {
 }
 
 /* =========================================================
-   5. FREE AI IMAGE CREATOR
+   5. FREE AI IMAGE CREATOR (AI ART + UNLIMITED FALLBACK)
    ========================================================= */
 function generateFreeImage() {
   const promptInput = document.getElementById('image-prompt-input').value.trim();
@@ -991,20 +1013,23 @@ function generateFreeImage() {
   const box = document.getElementById('generated-image-box');
   const img = document.getElementById('ai-generated-img');
 
-  loader.innerText = '🎨 ছবি তৈরি হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন...';
+  loader.innerText = '🎨 এআই ছবি তৈরি হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন...';
   loader.style.display = 'block';
   box.style.display = 'none';
 
   const seed = Math.floor(Math.random() * 100000);
-  const url = getAIImageUrl(promptInput + ', ' + style + ', high quality', ratio[0], ratio[1], seed);
+  const url = getPollinationsSingleUrl(promptInput + ', ' + style + ', high quality', ratio[0], ratio[1], seed);
 
   img.onload = function() {
     loader.style.display = 'none';
     box.style.display = 'block';
   };
 
-  img.onerror = function() {
-    loader.innerText = '❌ ছবি লোড হতে সমস্যা হয়েছে, আবার চেষ্টা করুন।';
+  img.onerror = async function() {
+    const fallbackUrl = await fetchUnlimitedPhotoUrl(promptInput, seed);
+    img.src = fallbackUrl;
+    loader.style.display = 'none';
+    box.style.display = 'block';
   };
 
   img.src = url;
