@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SkillSphere AI - All-in-One AI Video, Photo, CV & Learning Studio</title>
+  <title>SkillSphere AI - Pro Video Timeline Editor, AI Creator, CV & Learning Studio</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,8 +19,8 @@
 
   <!-- Hero Section -->
   <header class="hero">
-    <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
-    <p id="hero-subtitle">Create 5s–5m AI & custom clip videos with AI or your own voice, edit photos like a pro, build CVs & generate watermark-free AI art—100% free.</p>
+    <h1 id="hero-title">Master Any Skill & Edit Videos Like a Pro with AI</h1>
+    <p id="hero-subtitle">Generate real AI videos from prompts, cut & rearrange 5–15 min class videos, record voiceovers, edit photos & build CVs—100% free.</p>
   </header>
 
   <!-- Main Workspace -->
@@ -29,8 +29,8 @@
     <!-- Tabs Bar -->
     <div class="tabs-bar">
       <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Skill Mentor</button>
-      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Custom Video Maker</button>
-      <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo & Frame Studio</button>
+      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Class Video Editor (5s–15m)</button>
+      <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo Studio</button>
       <button id="tab-cv" class="tab-btn" onclick="switchTab('cv', this)">📄 Auto CV Builder</button>
       <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
     </div>
@@ -77,25 +77,26 @@
       </div>
     </section>
 
-    <!-- Section 2: AI & Custom Clip Video Maker (5 Seconds to 5 Minutes) -->
+    <!-- Section 2: Pro AI & Class Video Editor (Cut, Reorder, Voiceover, Filters) -->
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="vid-heading">🎬 AI & Custom Video Maker (5 Seconds – 5 Minutes)</h2>
-        <p class="sub-note" id="vid-subnote">5s–1m auto-sets 9:16 Shorts size; 3m–5m auto-sets 16:9 YouTube size. Use AI voice or record your own voice!</p>
+        <h2 id="vid-heading">🎬 AI Video Maker & 15-Min Class Timeline Editor</h2>
+        <p class="sub-note" id="vid-subnote">Create AI videos from any prompt OR upload your 5–15 min class video to cut clips, rearrange scenes, record voiceover & apply filters!</p>
         
+        <!-- Option A: Generate from Prompt -->
         <div class="input-group">
-          <input type="text" id="shorts-topic-input" placeholder="Describe your video topic (e.g. Birds flying in the sky, Tech facts...)">
+          <input type="text" id="shorts-topic-input" placeholder="Describe AI video topic (e.g. Birds flying in nature, IELTS speaking class...)">
           <select id="video-duration" class="format-select" onchange="autoAdjustRatioByDuration()">
-            <option value="5">⏱️ 5 Seconds (9:16 Shorts)</option>
-            <option value="15">⏱️ 15 Seconds (9:16 Reels)</option>
-            <option value="30" selected>⏱️ 30 Seconds (9:16 Shorts)</option>
-            <option value="60">⏱️ 1 Minute (9:16 Shorts)</option>
-            <option value="180">⏱️ 3 Minutes (16:9 YouTube)</option>
-            <option value="300">⏱️ 5 Minutes (16:9 YouTube)</option>
+            <option value="5">⏱️ 5 Seconds (9:16)</option>
+            <option value="15">⏱️ 15 Seconds (9:16)</option>
+            <option value="30" selected>⏱️ 30 Seconds (9:16)</option>
+            <option value="60">⏱️ 1 Minute (9:16)</option>
+            <option value="300">⏱️ 5 Minutes (16:9 Class)</option>
+            <option value="900">⏱️ 15 Minutes (16:9 Class)</option>
           </select>
           <select id="video-aspect" class="format-select">
             <option value="9:16" selected>📱 9:16 (Reels / Shorts)</option>
-            <option value="16:9">🖥️ 16:9 (YouTube Landscape)</option>
+            <option value="16:9">🖥️ 16:9 (YouTube / Class)</option>
           </select>
           <select id="voice-lang" class="format-select">
             <option value="en-US">🎙️ AI English Voice</option>
@@ -104,28 +105,32 @@
           <button class="primary-btn" onclick="createAutoShorts()">✨ Create AI Video</button>
         </div>
 
-        <!-- Upload Own Video Clips & Record Own Voice Bar -->
+        <!-- Option B: Upload Class Video / Clips & Record Voiceover -->
         <div class="custom-clip-bar">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <label class="download-btn" style="cursor: pointer; display: inline-block;">
-              📂 Upload Phone Videos / Photos
+              📂 Upload Class Video / Phone Clips
               <input type="file" id="user-media-upload" accept="video/*,image/*" multiple style="display: none;" onchange="handleUserMediaUpload(event)">
             </label>
-            <button id="record-voice-btn" class="control-btn" onclick="toggleVoiceRecording()">🎤 Record My Own Voice</button>
+            <button id="record-voice-btn" class="control-btn" onclick="toggleVoiceRecording()">🎤 Record Voiceover</button>
             <span id="voice-record-status" style="font-size: 13px; font-weight: 600; color: var(--accent);"></span>
           </div>
         </div>
 
         <div id="auto-status" class="status-box" style="display: none;">
-          <p id="status-text">⏳ Step 1/3: Writing video script & generating visuals...</p>
+          <p id="status-text">⏳ Step 1/3: Building scenes and visuals...</p>
           <div class="progress-bar">
             <div id="progress-fill" class="progress-fill"></div>
           </div>
         </div>
 
+        <!-- Video Studio Workspace -->
         <div id="shorts-studio" class="shorts-studio-grid" style="display: none;">
+          
+          <!-- Left: Video Player & Visual Filter Controls -->
           <div class="phone-preview-container">
             <canvas id="shorts-canvas" width="540" height="960"></canvas>
+            
             <div class="studio-actions">
               <div style="display: flex; gap: 8px;">
                 <button id="play-pause-btn" class="primary-btn" style="flex: 1;" onclick="togglePlayPauseVideo()">▶️ Play</button>
@@ -133,11 +138,38 @@
               </div>
               <button id="export-shorts-btn" class="download-btn" onclick="exportAutoShortsVideo()">⬇️ Export & Download Video</button>
             </div>
+
+            <!-- Video Color & Text Styling Panel -->
+            <div class="video-fx-box">
+              <h4>🎨 Video Look & Subtitle Style</h4>
+              <label>☀️ Brightness: <span id="vid-bright-val">100</span>%</label>
+              <input type="range" id="vid-brightness" min="50" max="170" value="100" oninput="refreshCurrentVideoFrame()">
+              
+              <label>🌗 Contrast: <span id="vid-contrast-val">100</span>%</label>
+              <input type="range" id="vid-contrast" min="50" max="170" value="100" oninput="refreshCurrentVideoFrame()">
+
+              <label>🎨 Saturation: <span id="vid-sat-val">100</span>%</label>
+              <input type="range" id="vid-saturation" min="0" max="200" value="100" oninput="refreshCurrentVideoFrame()">
+
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
+                <label>✍️ Subtitle Color:</label>
+                <input type="color" id="vid-text-color" value="#facc15" onchange="refreshCurrentVideoFrame()" style="width: 45px; height: 30px; border: none; cursor: pointer;">
+              </div>
+            </div>
           </div>
+
+          <!-- Right: Timeline Cut, Split, Move & Voiceover Panel -->
           <div class="scenes-panel">
-            <h3>🎞️ Video Timeline & Scenes (Edit Text or Replace Clip)</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+              <h3>🎞️ Timeline Clips (Cut, Split & Rearrange)</h3>
+              <label class="control-btn" style="font-size: 12.5px; cursor: pointer;">
+                ➕ Add More Clips
+                <input type="file" accept="video/*,image/*" multiple style="display: none;" onchange="appendMoreUserMedia(event)">
+              </label>
+            </div>
             <div id="scenes-list"></div>
           </div>
+
         </div>
       </div>
     </section>
@@ -235,18 +267,18 @@
       </div>
     </section>
 
-    <!-- Section 5: Free AI Image Creator (Watermark-Free) -->
+    <!-- Section 5: Free AI Image Creator (Zero Server Busy Error) -->
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="img-heading">🎨 Free AI Image Generator (Watermark-Free)</h2>
-        <p class="sub-note">Type in English or Bangla—AI automatically translates & paints clean watermark-free images.</p>
+        <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
+        <p class="sub-note">Type in English or Bangla—instant high-resolution images with zero server errors or watermarks.</p>
         <div class="input-group">
           <input type="text" id="image-prompt-input" placeholder='Describe your image (e.g. "Birds flying over green mountains at sunset")'>
           <select id="img-style" class="format-select">
-            <option value="photorealistic, ultra detailed, 8k">📸 Realistic Photo</option>
-            <option value="3d pixar disney render style, vibrant">🧸 3D Animation</option>
-            <option value="cinematic digital art, dramatic lighting">🎬 Cinematic Art</option>
-            <option value="anime illustration, studio ghibli style">🌸 Anime Style</option>
+            <option value="photography">📸 Realistic Photo</option>
+            <option value="3d art">🧸 3D Animation</option>
+            <option value="cinematic">🎬 Cinematic Scene</option>
+            <option value="illustration">🌸 Digital Art</option>
           </select>
           <select id="img-ratio" class="format-select">
             <option value="1024x1024">⬜ Square (1:1)</option>
@@ -255,9 +287,9 @@
           </select>
           <button class="primary-btn" onclick="generateFreeImage()">Generate Image 🚀</button>
         </div>
-        <div id="img-loader" class="loader" style="display: none;">🎨 AI is painting your clean image... Please wait 5-8 seconds...</div>
+        <div id="img-loader" class="loader" style="display: none;">🎨 Generating your clean image...</div>
         <div id="generated-image-box" class="image-preview-box" style="display: none;">
-          <img id="ai-generated-img" crossorigin="anonymous" alt="AI Generated Art">
+          <img id="ai-generated-img" crossorigin="anonymous" alt="Generated Art">
           <div style="margin-top: 15px;">
             <button class="download-btn" onclick="downloadGeneratedImage()">⬇️ Download Clean Image</button>
           </div>
