@@ -127,14 +127,12 @@ function buildPollinationsUrl(prompt, width, height) {
   const host = 'image.pollinations.ai';
   const encoded = encodeURIComponent(prompt);
   const seed = Math.floor(Math.random() * 999999);
-  return 'https://' + host + '/prompt/' + encoded + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true&enhance=false';
+  return 'https://' + host + '/prompt/' + encoded + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
 }
 
-// প্রম্পট থেকে সময় (৫ সেকেন্ড থেকে ৩০০ সেকেন্ড) বের করার ফাংশন
 function extractDurationFromPrompt(promptText) {
-  // বাংলা সংখ্যাকে ইংরেজি সংখ্যায় রূপান্তর
   const bnToEn = promptText.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
-  let totalSeconds = 15; // সময় উল্লেখ না থাকলে ডিফল্ট ১৫ সেকেন্ড (৩ সিন)
+  let totalSeconds = 15;
 
   const minMatch = bnToEn.match(/(\d+(?:\.\d+)?)\s*(?:min|minute|minutes|মিনিট|মিঃ)/i);
   const secMatch = bnToEn.match(/(\d+)\s*(?:sec|second|seconds|সেকেন্ড|সেঃ)/i);
@@ -148,11 +146,9 @@ function extractDurationFromPrompt(promptText) {
     totalSeconds = parseInt(secMatch[1], 10);
   }
 
-  // সর্বনিম্ন ৫ সেকেন্ড এবং সর্বোচ্চ ৩০০ সেকেন্ড (৫ মিনিট) সীমাবদ্ধ রাখা
   if (totalSeconds < 5) totalSeconds = 5;
   if (totalSeconds > 300) totalSeconds = 300;
 
-  // প্রতি সিন ৫ সেকেন্ড হিসেবে মোট সিন সংখ্যা (১ থেকে ৬০টি সিন)
   const sceneCount = Math.max(1, Math.min(60, Math.round(totalSeconds / 5)));
   return { totalSeconds: sceneCount * 5, sceneCount };
 }
@@ -212,15 +208,19 @@ Do not add numbers, bullets, titles, or extra text. Just ${sceneCount} lines sep
       const parts = lines[i].split('|||');
       const subtitle = parts[0].trim();
       const imagePrompt = parts[1] ? parts[1].trim() : 'cinematic dramatic background 4k';
-const imgUrl = buildPollinationsUrl(imagePrompt, 540, 960);
-const imgObj = await loadImageAsync(imgUrl);
-generatedScenes.push({
-subtitle: subtitle,
-imagePrompt: imagePrompt,
-img: imgObj
-});
-scenesListDiv.innerHTML += `
 
+      const imgUrl = buildPollinationsUrl(imagePrompt, 540, 960);
+      const imgObj = await loadImageAsync(imgUrl);
+
+      generatedScenes.push({
+        subtitle: subtitle,
+        imagePrompt: imagePrompt,
+        img: imgObj
+      });
+
+      scenesListDiv.innerHTML += `
+        <div class="scene-item">
+Use code with caution.
 Scene ${i + 1} (${i * 5}s - ${(i + 1) * 5}s):
 ${subtitle}
 📁 Change Photo: 
@@ -257,11 +257,22 @@ customImg.src = e.target.result;
 };
 reader.readAsDataURL(file);
 }
+function createFallbackCanvas() {
+const fallbackCanvas = document.createElement('canvas');
+fallbackCanvas.width = 540;
+fallbackCanvas.height = 960;
+const fctx = fallbackCanvas.getContext('2d');
+const grad = fctx.createLinearGradient(0, 0, 540, 960);
+grad.addColorStop(0, '#1e3a8a');
+grad.addColorStop(1, '#0f172a');
+fctx.fillStyle = grad;
+fctx.fillRect(0, 0, 540, 960);
+return fallbackCanvas;
+}
 function loadImageAsync(url) {
 return new Promise((resolve) => {
 const img = new Image();
 img.crossOrigin = 'anonymous';
-// কোনো ছবি ১৫ সেকেন্ডের বেশি সময় নিলে অটো ফলব্যাক দেখাবে যাতে প্রসেস আটকে না থাকে
 const timeout = setTimeout(() => {
 resolve(createFallbackCanvas());
 }, 15000);
@@ -275,18 +286,6 @@ resolve(createFallbackCanvas());
 };
 img.src = url;
 });
-}
-function createFallbackCanvas() {
-const fallbackCanvas = document.createElement('canvas');
-fallbackCanvas.width = 540;
-fallbackCanvas.height = 960;
-const fctx = fallbackCanvas.getContext('2d');
-const grad = fctx.createLinearGradient(0, 0, 540, 960);
-grad.addColorStop(0, '#1e3a8a');
-grad.addColorStop(1, '#0f172a');
-fctx.fillStyle = grad;
-fctx.fillRect(0, 0, 540, 960);
-return fallbackCanvas;
 }
 function drawSceneOnCanvas(sceneIndex, zoomScale) {
 const canvas = document.getElementById('shorts-canvas');
@@ -356,7 +355,6 @@ clearInterval(animInterval);
 currentScene++;
 playNextScene();
 };
-// ভয়েস শেষ হলে অথবা সর্বোচ্চ ৫ সেকেন্ড পর পরের সিনে যাবে
 utterance.onend = goNext;
 utterance.onerror = goNext;
 setTimeout(goNext, 5000);
@@ -389,7 +387,7 @@ exportBtn.disabled = false;
 };
 recorder.start();
 let frame = 0;
-const framesPerScene = 150; // ৩০ fps * ৫ সেকেন্ড = ১৫০ ফ্রেম প্রতি সিন
+const framesPerScene = 150;
 const totalFrames = generatedScenes.length * framesPerScene;
 const renderLoop = setInterval(() => {
 const sceneIdx = Math.min(generatedScenes.length - 1, Math.floor(frame / framesPerScene));
