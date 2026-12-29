@@ -70,7 +70,7 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN + SMART KEYWORD TRANSLATOR PHOTO FALLBACK
+   GOOGLE IMAGEN + SMART KEYWORD PHOTO FALLBACK
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
@@ -89,15 +89,7 @@ async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
     }
   } catch (e) {}
 
-  let exactKeyword = promptText.split(',')[0].trim();
-  try {
-    const kwRes = await callGeminiAPI('Extract ONLY 2 simple English search keywords for finding a real photo of: "' + exactKeyword + '". Return ONLY the 2 words, nothing else.');
-    if (kwRes && kwRes.candidates && kwRes.candidates[0]) {
-      exactKeyword = kwRes.candidates[0].content.parts[0].text.replace(/[^a-zA-Z\s]/g, '').trim();
-    }
-  } catch (err) {}
-
-  return await fetchUnlimitedRealPhoto(exactKeyword, aspectRatio);
+  return await fetchUnlimitedRealPhoto(promptText, aspectRatio);
 }
 
 async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
@@ -159,7 +151,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (STRICTLY ORDERED)
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (ORDERED)
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -1113,25 +1105,9 @@ function closeModal(event) {
 }
 
 /* =========================================================
-   7. REAL FIREBASE AUTH, FIRESTORE DATABASE & PAYMENT SYSTEM
+   7. FACEBOOK-STYLE AUTH, 15-DAY FREE TRIAL & PAYMENT SYSTEM
    ========================================================= */
-const firebaseConfig = {
-  apiKey: "AIzaSyBMli-HDDnvVuP5H1EdlosTCVRmtAUxmvE",
-  authDomain: "firebaseapp.com",
-  projectId: "skillsphere-994b5",
-  storageBucket: "skillsphere-994b5.firebasestorage.app",
-  messagingSenderId: "696613502563",
-  appId: "1:696613502563:web:4184c78ea6e897f8794256",
-  measurementId: "G-ZX43EBEDM3"
-};
-
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-const auth = firebase.auth();
-const db = firebase.firestore();
-
-let currentUser = null;
+let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
 let deferredInstallPrompt = null;
 
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -1170,40 +1146,21 @@ function switchAuthMode(mode) {
   }
 }
 
-auth.onAuthStateChanged(async function(user) {
-  if (user) {
-    const userRef = db.collection('users').doc(user.uid);
-    const docSnap = await userRef.get();
-
-    if (docSnap.exists) {
-      currentUser = docSnap.data();
-    } else {
-      currentUser = {
-        uid: user.uid,
-        name: user.displayName || user.email.split('@')[0],
-        email: user.email,
-        trialStart: Date.now(),
-        isPro: false
-      };
-      await userRef.set(currentUser);
-    }
-
-    document.body.classList.remove('app-locked');
+function initSaaSSystem() {
+  updateSaaSNavbarUI();
+  if (!currentUser) {
+    document.body.classList.add('app-locked');
+    switchAuthMode('login');
     const authModal = document.getElementById('auth-modal');
-    if (authModal) authModal.style.display = 'none';
-    updateSaaSNavbarUI();
-
+    if (authModal) authModal.style.display = 'flex';
+  } else {
+    document.body.classList.remove('app-locked');
     if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
       alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
       openPaymentModal();
     }
-  } else {
-    currentUser = null;
-    updateSaaSNavbarUI();
-    document.body.classList.add('app-locked');
-    openAuthModal();
   }
-});
+}
 
 function updateSaaSNavbarUI() {
   const creditBadge = document.getElementById('user-credit-badge');
@@ -1249,16 +1206,7 @@ function openPaymentModal() {
   if (payModal) payModal.style.display = 'flex';
 }
 
-async function handleGoogleLogin() {
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    await auth.signInWithPopup(provider);
-  } catch (err) {
-    alert('Google Login Error: ' + err.message);
-  }
-}
-
-async function handleLoginSubmit() {
+function handleLoginSubmit() {
   const email = document.getElementById('login-email').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
 
@@ -1267,42 +1215,67 @@ async function handleLoginSubmit() {
     return;
   }
 
-  try {
-    await auth.signInWithEmailAndPassword(email, pass);
-  } catch (err) {
-    alert('লগইন ব্যর্থ হয়েছে: ' + err.message);
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (!savedUsers[email]) {
+    alert('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি! নিচের "Create New Account" বাটনে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।');
+    return;
   }
+
+  if (savedUsers[email].password && savedUsers[email].password !== pass) {
+    alert('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+    return;
+  }
+
+  currentUser = savedUsers[email];
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  document.body.classList.remove('app-locked');
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('স্বাগতম ' + currentUser.name + '!');
 }
 
-async function handleSignupSubmit() {
+function handleSignupSubmit() {
   const name = document.getElementById('signup-name').value.trim();
   const email = document.getElementById('signup-email').value.trim();
   const pass = document.getElementById('signup-pass').value.trim();
 
-  if (!name || !email || pass.length < 6) {
-    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন!');
+  if (!name || !email || pass.length < 4) {
+    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
     return;
   }
 
-  try {
-    const cred = await auth.createUserWithEmailAndPassword(email, pass);
-    await cred.user.updateProfile({ displayName: name });
-    await db.collection('users').doc(cred.user.uid).set({
-      uid: cred.user.uid,
-      name: name,
-      email: email,
-      trialStart: Date.now(),
-      isPro: false
-    });
-    alert('🎉 অভিনন্দন ' + name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
-  } catch (err) {
-    alert('সাইনআপ এরর: ' + err.message);
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (savedUsers[email]) {
+    alert('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে! অনুগ্রহ করে Log In করুন।');
+    switchAuthMode('login');
+    return;
   }
+
+  currentUser = {
+    name: name,
+    email: email,
+    password: pass,
+    trialStart: Date.now(),
+    isPro: false
+  };
+
+  savedUsers[email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+
+  document.body.classList.remove('app-locked');
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('🎉 অভিনন্দন ' + currentUser.name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
 }
 
 function logoutUser() {
   if (confirm('আপনি কি লগআউট করতে চান?')) {
-    auth.signOut();
+    currentUser = null;
+    localStorage.removeItem('skillsphere_user');
+    updateSaaSNavbarUI();
+    document.body.classList.add('app-locked');
+    openAuthModal();
   }
 }
 
@@ -1321,7 +1294,7 @@ function checkAndDeductCredit() {
   return true;
 }
 
-async function submitPaymentUpgrade() {
+function submitPaymentUpgrade() {
   const method = document.getElementById('pay-method').value;
   const sender = document.getElementById('pay-sender').value.trim();
   const trxid = document.getElementById('pay-trxid').value.trim();
@@ -1331,25 +1304,25 @@ async function submitPaymentUpgrade() {
     return;
   }
 
-  try {
-    await db.collection('payments').add({
-      uid: currentUser.uid,
-      userName: currentUser.name,
-      email: currentUser.email,
-      method: method,
-      sender: sender,
-      trxid: trxid,
-      amount: '499 BDT',
-      createdAt: new Date().toLocaleString()
-    });
+  const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
+  payments.push({
+    user: currentUser.email,
+    method: method,
+    sender: sender,
+    trxid: trxid,
+    date: new Date().toLocaleString()
+  });
+  localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
 
-    await db.collection('users').doc(currentUser.uid).update({ isPro: true });
-    currentUser.isPro = true;
+  currentUser.isPro = true;
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  savedUsers[currentUser.email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
 
-    document.getElementById('payment-modal').style.display = 'none';
-    updateSaaSNavbarUI();
-    alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') সার্ভারে গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
-  } catch (err) {
-    alert('পেমেন্ট সাবমিট এরর: ' + err.message);
-  }
+  document.getElementById('payment-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
 }
+
+window.addEventListener('DOMContentLoaded', initSaaSSystem);
