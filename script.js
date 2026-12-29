@@ -86,9 +86,10 @@ function handleEnter(event) {
 }
 
 function buildPollinationsUrl(promptText, width, height, seed) {
-  const base = 'https://pollinations.ai' + '/prompt/';
-  return base + encodeURIComponent(promptText) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+  const cleanPrompt = promptText.substring(0, 120);
+  return 'https://pollinations.ai' + '/prompt/' + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
 }
+
 
 /* =========================================================
    1. 3-STEP VISUAL & BILINGUAL AI MENTOR
