@@ -1088,3 +1088,156 @@ function closeModal(event) {
     document.getElementById('info-modal').style.display = 'none';
   }
 }
+/* =========================================================
+   7. SAAS USER AUTHENTICATION & BKASH/NAGAD PAYMENT SYSTEM
+   ========================================================= */
+let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
+
+function initSaaSSystem() {
+  updateSaaSNavbarUI();
+}
+
+function updateSaaSNavbarUI() {
+  const creditBadge = document.getElementById('user-credit-badge');
+  const upgradeBtn = document.getElementById('upgrade-pro-btn');
+  const authBtn = document.getElementById('auth-nav-btn');
+
+  if (!creditBadge || !authBtn) return;
+
+  if (currentUser) {
+    authBtn.innerText = '👤 ' + currentUser.name.split(' ')[0] + ' (Logout)';
+    authBtn.onclick = logoutUser;
+
+    if (currentUser.isPro) {
+      creditBadge.innerText = '👑 PRO UNLIMITED';
+      creditBadge.style.borderColor = '#10b981';
+      creditBadge.style.color = '#10b981';
+      if (upgradeBtn) upgradeBtn.style.display = 'none';
+    } else {
+      creditBadge.innerText = '⚡ ' + currentUser.credits + ' Credits Left';
+      if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
+    }
+  } else {
+    authBtn.innerText = '🔐 Login / Sign Up';
+    authBtn.onclick = openAuthModal;
+    creditBadge.innerText = '⚡ 5 Free Credits';
+    if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
+  }
+}
+
+function openAuthModal() {
+  document.getElementById('auth-modal').style.display = 'flex';
+}
+
+function openPaymentModal() {
+  if (!currentUser) {
+    alert('Pro প্যাকেজ কেনার আগে দয়া করে আপনার নাম ও ইমেইল দিয়ে Login / Sign Up করুন!');
+    openAuthModal();
+    return;
+  }
+  document.getElementById('payment-modal').style.display = 'flex';
+}
+
+function handleUserAuth() {
+  const name = document.getElementById('auth-name').value.trim() || 'SkillSphere User';
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value.trim();
+
+  if (!email || pass.length < 4) {
+    alert('দয়া করে সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
+    return;
+  }
+
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (savedUsers[email]) {
+    currentUser = savedUsers[email];
+  } else {
+    currentUser = {
+      name: name,
+      email: email,
+      credits: 5,
+      isPro: false
+    };
+    savedUsers[email] = currentUser;
+    localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+  }
+
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('স্বাগতম ' + currentUser.name + '! আপনার অ্যাকাউন্ট চালু হয়েছে।');
+}
+
+function logoutUser() {
+  if (confirm('আপনি কি লগআউট করতে চান?')) {
+    currentUser = null;
+    localStorage.removeItem('skillsphere_user');
+    updateSaaSNavbarUI();
+  }
+}
+
+function checkAndDeductCredit() {
+  if (!currentUser) {
+    // গেস্ট ইউজারদের জন্য ব্রাউজারে ফ্রি ট্রায়াল ট্র্যাকিং
+    let guestUses = parseInt(localStorage.getItem('skillsphere_guest_uses') || '0', 10);
+    if (guestUses >= 3) {
+      alert('আপনার ফ্রি গেস্ট লিমিট শেষ! আরও ৫টি ফ্রি ক্রেডিট পেতে এখনই Login / Sign Up করুন।');
+      openAuthModal();
+      return false;
+    }
+    localStorage.setItem('skillsphere_guest_uses', (guestUses + 1).toString());
+    return true;
+  }
+
+  if (currentUser.isPro) return true;
+
+  if (currentUser.credits <= 0) {
+    alert('আপনার ফ্রি ক্রেডিট শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
+    openPaymentModal();
+    return false;
+  }
+
+  currentUser.credits -= 1;
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  savedUsers[currentUser.email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+  updateSaaSNavbarUI();
+  return true;
+}
+
+function submitPaymentUpgrade() {
+  const method = document.getElementById('pay-method').value;
+  const sender = document.getElementById('pay-sender').value.trim();
+  const trxid = document.getElementById('pay-trxid').value.trim();
+
+  if (!sender || trxid.length < 5) {
+    alert('দয়া করে আপনার পেমেন্ট নম্বর এবং সঠিক Transaction ID (TrxID) লিখুন!');
+    return;
+  }
+
+  // পেমেন্ট রেকর্ড সেভ করা (অ্যাডমিন ভেরিফিকেশনের জন্য)
+  const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
+  payments.push({
+    user: currentUser.email,
+    method: method,
+    sender: sender,
+    trxid: trxid,
+    date: new Date().toLocaleString()
+  });
+  localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
+
+  // ইউজারকে Pro স্ট্যাটাস দেওয়া
+  currentUser.isPro = true;
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  savedUsers[currentUser.email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+
+  document.getElementById('payment-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
+}
+
+window.addEventListener('DOMContentLoaded', initSaaSSystem);
+
