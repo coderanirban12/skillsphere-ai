@@ -65,8 +65,8 @@ function handleEnter(event) {
 
 function formatCleanText(rawText) {
   return rawText
-    .replace(/### (.*)/g, '<h3>\$1</h3>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>\$1</strong>')
+    .replace(/### (.*)/g, '<h3>$1</h3>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\n/g, '<br>');
 }
 
@@ -127,12 +127,12 @@ function copyMentorOutput() {
   alert('Lesson copied to clipboard!');
 }
 
-// Fixed Watermark-Free AI Image URL Builder
+// Clean Watermark-Free AI Image URL Builder
 function buildPollinationsUrl(prompt, width, height) {
   const cleanPrompt = prompt + ', cinematic lighting, high resolution, clean composition, no text, no watermark, no logo';
   const encoded = encodeURIComponent(cleanPrompt);
   const seed = Math.floor(Math.random() * 999999);
-  return `https://pollinations.ai{encoded}?width=${width}&height=${height}&seed=${seed}&nologo=true&model=flux`;
+  return 'https://pollinations.ai' + encoded + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true&model=flux';
 }
 
 // Set Canvas Aspect Ratio (9:16 or 16:9)
@@ -180,7 +180,7 @@ async function createAutoShorts() {
   statusBox.style.display = 'block';
   studio.style.display = 'none';
   progressFill.style.width = '20%';
-  statusText.innerText = `⏳ Step 1/3: Writing ${sceneCount} visual scenes for "${topic}"...`;
+  statusText.innerText = '⏳ Step 1/3: Writing ' + sceneCount + ' visual scenes for "' + topic + '"...';
 
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
   const wordsPerScene = selectedDurationSeconds >= 60 ? 20 : 12;
@@ -206,14 +206,14 @@ Do not add numbers, bullets, or extra text. Just ${sceneCount} lines separated b
     }
 
     progressFill.style.width = '50%';
-    statusText.innerText = `🎨 Step 2/3: Generating ${lines.length} high-res visuals matching your prompt...`;
+    statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' high-res visuals matching your prompt...';
 
     generatedScenes = [];
 
     for (let i = 0; i < lines.length; i++) {
       const parts = lines[i].split('|||');
       const subtitle = parts[0].trim();
-      const imagePrompt = parts[1] ? parts[1].trim() : `${topic}, cinematic scene ${i + 1}`;
+      const imagePrompt = parts[1] ? parts[1].trim() : (topic + ', cinematic scene ' + (i + 1));
 
       const imgUrl = buildPollinationsUrl(imagePrompt, canvas.width, canvas.height);
       const mediaObj = await loadImageAsync(imgUrl, canvas.width, canvas.height);
@@ -227,7 +227,7 @@ Do not add numbers, bullets, or extra text. Just ${sceneCount} lines separated b
 
     renderScenesTimelineUI();
     progressFill.style.width = '100%';
-    statusText.innerText = `✅ Step 3/3: Video Ready!`;
+    statusText.innerText = '✅ Step 3/3: Video Ready!';
     
     setTimeout(() => {
       statusBox.style.display = 'none';
@@ -257,7 +257,7 @@ async function handleUserMediaUpload(event) {
   statusBox.style.display = 'block';
   studio.style.display = 'none';
   progressFill.style.width = '40%';
-  statusText.innerText = `📹 Loading ${files.length} clip(s) from your device...`;
+  statusText.innerText = '📹 Loading ' + files.length + ' clip(s) from your device...';
 
   generatedScenes = [];
 
@@ -269,14 +269,14 @@ async function handleUserMediaUpload(event) {
       const videoEl = await loadVideoClipAsync(objectUrl);
       generatedScenes.push({
         type: 'video',
-        subtitle: `Clip ${i + 1}: Add your voiceover text here`,
+        subtitle: 'Clip ' + (i + 1) + ': Add your voiceover text here',
         media: videoEl
       });
     } else if (file.type.startsWith('image/')) {
       const imgEl = await loadImageAsync(objectUrl, 540, 960);
       generatedScenes.push({
         type: 'image',
-        subtitle: `Scene ${i + 1}: Add your caption here`,
+        subtitle: 'Scene ' + (i + 1) + ': Add your caption here',
         media: imgEl
       });
     }
@@ -308,19 +308,20 @@ function renderScenesTimelineUI() {
   scenesListDiv.innerHTML = '';
 
   generatedScenes.forEach((scene, i) => {
-    scenesListDiv.innerHTML += `
-      <div class="scene-item">
-        <strong>Clip / Scene ${i + 1} (${scene.type === 'video' ? '🎬 Video Clip' : '🖼️ Image'}):</strong>
-        <input type="text" class="scene-subtitle-edit" value="${scene.subtitle.replace(/"/g, '&quot;')}" oninput="updateSceneSubtitle(${i}, this.value)">
-        <div style="display: flex; gap: 12px; align-items: center;">
-          <label style="font-size: 12.5px; color: #10b981; cursor: pointer; font-weight: bold;">
-            📂 Replace with Video/Photo:
-            <input type="file" accept="video/*,image/*" style="display: none;" onchange="replaceSceneMedia(${i}, event)">
-          </label>
-          <button class="control-btn" style="padding: 4px 10px; font-size: 12px;" onclick="drawSceneOnCanvas(${i}, 1.0)">👁️ Preview Frame</button>
-        </div>
-      </div>
-    `;
+    const safeSub = scene.subtitle.replace(/"/g, '&quot;');
+    const typeLabel = scene.type === 'video' ? '🎬 Video Clip' : '🖼️ Image';
+    scenesListDiv.innerHTML +=
+      '<div class="scene-item">' +
+        '<strong>Clip / Scene ' + (i + 1) + ' (' + typeLabel + '):</strong>' +
+        '<input type="text" class="scene-subtitle-edit" value="' + safeSub + '" oninput="updateSceneSubtitle(' + i + ', this.value)">' +
+        '<div style="display: flex; gap: 12px; align-items: center;">' +
+          '<label style="font-size: 12.5px; color: #10b981; cursor: pointer; font-weight: bold;">' +
+            '📂 Replace with Video/Photo:' +
+            '<input type="file" accept="video/*,image/*" style="display: none;" onchange="replaceSceneMedia(' + i + ', event)">' +
+          '</label>' +
+          '<button class="control-btn" style="padding: 4px 10px; font-size: 12px;" onclick="drawSceneOnCanvas(' + i + ', 1.0)">👁️ Preview Frame</button>' +
+        '</div>' +
+      '</div>';
   });
 }
 
@@ -387,7 +388,6 @@ function drawSceneOnCanvas(sceneIndex, zoomScale) {
     ctx.drawImage(scene.media, offsetX, offsetY, w, h);
   }
 
-  // Subtitle Bottom Shadow & Crisp Text
   const shadowStart = canvas.height * 0.55;
   const gradient = ctx.createLinearGradient(0, shadowStart, 0, canvas.height);
   gradient.addColorStop(0, 'rgba(0,0,0,0)');
@@ -397,7 +397,7 @@ function drawSceneOnCanvas(sceneIndex, zoomScale) {
 
   if (scene.subtitle && scene.subtitle.trim() !== '') {
     const fontSize = canvas.width > 600 ? 34 : 28;
-    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.font = 'bold ' + fontSize + 'px sans-serif';
     ctx.fillStyle = '#facc15';
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = 6;
@@ -473,7 +473,7 @@ function exportAutoShortsVideo() {
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
 
-  exportBtn.innerText = `⏺️ Exporting (${selectedDurationSeconds}s)...`;
+  exportBtn.innerText = '⏺️ Exporting (' + selectedDurationSeconds + 's)...';
   exportBtn.disabled = true;
 
   generatedScenes.forEach(s => {
@@ -498,7 +498,7 @@ function exportAutoShortsVideo() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `SkillSphere-Video-${selectedDurationSeconds}s.webm`;
+    a.download = 'SkillSphere-Video-' + selectedDurationSeconds + 's.webm';
     a.click();
     exportBtn.innerText = '⬇️ Export & Download Video';
     exportBtn.disabled = false;
@@ -589,11 +589,10 @@ function applyFilters() {
   document.getElementById('hue-val').innerText = hue;
   document.getElementById('border-val').innerText = border;
 
-  ctx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${sat}%) blur(${blur}px) hue-rotate(${hue}deg)`;
+  ctx.filter = 'brightness(' + bright + '%) contrast(' + contrast + '%) saturate(' + sat + '%) blur(' + blur + 'px) hue-rotate(' + hue + 'deg)';
   ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
   ctx.filter = 'none';
 
-  // Cinematic White Border Frame
   if (border > 0) {
     const scaledBorder = Math.floor((border / 400) * canvas.width);
     ctx.strokeStyle = '#ffffff';
@@ -601,10 +600,9 @@ function applyFilters() {
     ctx.strokeRect(0, 0, canvas.width, canvas.height);
   }
 
-  // Headline Text
   if (text.trim() !== '') {
     const fontSize = Math.max(30, Math.floor(canvas.width / 14));
-    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.font = 'bold ' + fontSize + 'px sans-serif';
     ctx.fillStyle = textColor;
     ctx.strokeStyle = '#000000';
     ctx.lineWidth = Math.max(5, Math.floor(fontSize / 8));
@@ -681,107 +679,127 @@ Format strictly with clean HTML tags:
 
     if (data && data.candidates && data.candidates[0]) {
       let bodyHtml = data.candidates[0].content.parts[0].text.trim().replace(/```html|```/g, '');
-      const photoHtml = cvPhotoDataUrl ? `<img src="cvPhotoDataUrl" class="cv-photo-preview" style="border-color:{themeColor};">` : '';
+      const photoHtml = cvPhotoDataUrl
+        ? '<img src="' + cvPhotoDataUrl + '" class="cv-photo-preview" style="border-color:' + themeColor + ';">'
+        : '';
 
-      paper.innerHTML = `
-        <div class="cv-header-flex" style="border-color:\${themeColor};">
-          <div>
-            <h2
-style="color:themeColor; font-size:26px;">{name}
-${role}
-${contact || ''}
-  </div>
-  \${photoHtml}
-</div>
-\${bodyHtml}
-`;
-wrapper.style.display = 'block';
-} else {
-alert('Could not generate CV. Please try again.');
+      paper.innerHTML =
+        '<div class="cv-header-flex" style="border-color:' + themeColor + ';">' +
+          '<div>' +
+            '<h2 style="color:' + themeColor + '; font-size:26px;">' + name + '</h2>' +
+            '<p style="font-weight:700; font-size:16px;">' + role + '</p>' +
+            '<p style="font-size:13.5px; color:#475569;">' + (contact || '') + '</p>' +
+          '</div>' +
+          photoHtml +
+        '</div>' +
+        bodyHtml;
+      wrapper.style.display = 'block';
+    } else {
+      alert('Could not generate CV. Please try again.');
+    }
+  } catch (error) {
+    loader.style.display = 'none';
+    alert('Error generating CV: ' + error.message);
+  }
 }
-} catch (error) {
-loader.style.display = 'none';
-alert('Error generating CV: ' + error.message);
-}
-}
+
 function printOrSaveCV() {
-window.print();
+  window.print();
 }
+
 function copyCVText() {
-const text = document.getElementById('cv-preview-paper').innerText;
-navigator.clipboard.writeText(text);
-alert('CV copied to clipboard!');
+  const text = document.getElementById('cv-preview-paper').innerText;
+  navigator.clipboard.writeText(text);
+  alert('CV copied to clipboard!');
 }
+
 // 5. Watermark-Free AI Image Generator with Style & Ratio
 function generateFreeImage() {
-const promptText = document.getElementById('image-prompt-input').value.trim();
-const styleText = document.getElementById('img-style').value;
-const ratioVal = document.getElementById('img-ratio').value.split('x');
-const width = parseInt(ratioVal [0], 10);
-const height = parseInt(ratioVal [1], 10);
-if (!promptText) {
-alert('Please describe the image you want to create!');
-return;
+  const promptText = document.getElementById('image-prompt-input').value.trim();
+  const styleText = document.getElementById('img-style').value;
+  const ratioVal = document.getElementById('img-ratio').value.split('x');
+  const width = parseInt(ratioVal[0], 10);
+  const height = parseInt(ratioVal[1], 10);
+
+  if (!promptText) {
+    alert('Please describe the image you want to create!');
+    return;
+  }
+
+  const imgLoader = document.getElementById('img-loader');
+  const previewBox = document.getElementById('generated-image-box');
+  const imgElement = document.getElementById('ai-generated-img');
+
+  imgLoader.style.display = 'block';
+  previewBox.style.display = 'none';
+
+  const fullPrompt = promptText + ', ' + styleText;
+  const imageUrl = buildPollinationsUrl(fullPrompt, width, height);
+
+  imgElement.onload = () => {
+    imgLoader.style.display = 'none';
+    previewBox.style.display = 'block';
+  };
+
+  imgElement.onerror = () => {
+    imgLoader.style.display = 'none';
+    alert('Image server is busy. Please click Generate Image again!');
+  };
+
+  imgElement.src = imageUrl;
 }
-const imgLoader = document.getElementById('img-loader');
-const previewBox = document.getElementById('generated-image-box');
-const imgElement = document.getElementById('ai-generated-img');
-imgLoader.style.display = 'block';
-previewBox.style.display = 'none';
-const fullPrompt = promptText, {styleText};
-const imageUrl = buildPollinationsUrl(fullPrompt, width, height);
-imgElement.onload = () => {
-imgLoader.style.display = 'none';
-previewBox.style.display = 'block';
-};
-imgElement.onerror = () => {
-imgLoader.style.display = 'none';
-alert('Image server is busy. Please click Generate Image again!');
-};
-imgElement.src = imageUrl;
-}
+
 async function downloadGeneratedImage() {
-const img = document.getElementById('ai-generated-img');
-try {
-const response = await fetch(img.src);
-const blob = await response.blob();
-const url = URL.createObjectURL(blob);
-const link = document.createElement('a');
-link.href = url;
-link.download = 'SkillSphere-Clean-Art.png';
-link.click();
-URL.revokeObjectURL(url);
-} catch (e) {
-const link = document.createElement('a');
-link.href = img.src;
-link.target = '_blank';
-link.download = 'SkillSphere-Clean-Art.png';
-link.click();
+  const img = document.getElementById('ai-generated-img');
+  try {
+    const response = await fetch(img.src);
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'SkillSphere-Clean-Art.png';
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    const link = document.createElement('a');
+    link.href = img.src;
+    link.target = '_blank';
+    link.download = 'SkillSphere-Clean-Art.png';
+    link.click();
+  }
 }
-}
+
 function showInfo(type) {
-const modal = document.getElementById('info-modal');
-const title = document.getElementById('modal-title');
-const body = document.getElementById('modal-body');
-if (type === 'founder') {
-title.innerText = '👨‍💻 Founder & Lead Developer';
-body.innerHTML = `
-Name: Anirban Mallick
-Background: Computer Science and Engineering (CSE)
-Mission: To make AI education, video/photo creation, and career tools 100% free and accessible worldwide.
-; } else if (type === 'about') { title.innerText = '🌐 About SkillSphere AI'; body.innerHTML = 
-SkillSphere AI is an all-in-one learning and content creation studio founded by Anirban Mallick.
-; } else if (type === 'privacy') { title.innerText = '🔒 Privacy Policy'; body.innerHTML = 
-Your privacy comes first. All uploaded phone videos, photos, and CVs are processed directly inside your browser and are never saved on external servers.
-; } else if (type === 'contact') { title.innerText = '📩 Contact Us'; body.innerHTML = 
-Founder: Anirban Mallick (CSE)
-Email: support@skillsphereai.com
-`;
+  const modal = document.getElementById('info-modal');
+  const title = document.getElementById('modal-title');
+  const body = document.getElementById('modal-body');
+
+  if (type === 'founder') {
+    title.innerText = '👨‍💻 Founder & Lead Developer';
+    body.innerHTML =
+      '<p><strong>Name:</strong> Anirban Mallick</p>' +
+      '<p><strong>Background:</strong> Computer Science and Engineering (CSE)</p>' +
+      '<p style="margin-top: 10px;"><strong>Mission:</strong> To make AI education, video/photo creation, and career tools 100% free and accessible worldwide.</p>';
+  } else if (type === 'about') {
+    title.innerText = '🌐 About SkillSphere AI';
+    body.innerHTML =
+      '<p><strong>SkillSphere AI</strong> is an all-in-one learning and content creation studio founded by <strong>Anirban Mallick</strong>.</p>';
+  } else if (type === 'privacy') {
+    title.innerText = '🔒 Privacy Policy';
+    body.innerHTML =
+      '<p>Your privacy comes first. All uploaded phone videos, photos, and CVs are processed directly inside your browser and are never saved on external servers.</p>';
+  } else if (type === 'contact') {
+    title.innerText = '📩 Contact Us';
+    body.innerHTML =
+      '<p><strong>Founder:</strong> Anirban Mallick (CSE)</p>' +
+      '<p><strong>Email:</strong> support@skillsphereai.com</p>';
+  }
+
+  modal.style.display = 'flex';
 }
-modal.style.display = 'flex';
-}
+
 function closeModal(event) {
-if (event.target.id === 'info-modal') {
-document.getElementById('info-modal').style.display = 'none';
-}
+  if (event.target.id === 'info-modal') {
+    document.getElementById('info-modal').style.display = 'none';
+  }
 }
