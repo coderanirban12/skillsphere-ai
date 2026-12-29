@@ -1090,7 +1090,8 @@ function closeModal(event) {
 }
 /* =========================================================
 /* =========================================================
-   7. AUTO-POPUP LOGIN, PWA APP INSTALL & BKASH PAYMENT SYSTEM
+ /* =========================================================
+   7. FACEBOOK-STYLE AUTH, 15-DAY FREE TRIAL & PAYMENT SYSTEM
    ========================================================= */
 let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
 let deferredInstallPrompt = null;
@@ -1111,17 +1112,38 @@ function installPWAApp() {
   }
 }
 
-function initSaaSSystem() {
-  updateSaaSNavbarUI();
-  const guestSkipped = sessionStorage.getItem('skillsphere_guest_skipped');
-  if (!currentUser && !guestSkipped) {
-    document.getElementById('auth-modal').style.display = 'flex';
+function getRemainingTrialDays(userObj) {
+  if (!userObj || !userObj.trialStart) return 15;
+  const msInDay = 1000 * 60 * 60 * 24;
+  const daysPassed = Math.floor((Date.now() - userObj.trialStart) / msInDay);
+  return Math.max(0, 15 - daysPassed);
+}
+
+function switchAuthMode(mode) {
+  const loginView = document.getElementById('login-view');
+  const signupView = document.getElementById('signup-view');
+  if (mode === 'signup') {
+    loginView.style.display = 'none';
+    signupView.style.display = 'block';
+  } else {
+    signupView.style.display = 'none';
+    loginView.style.display = 'block';
   }
 }
 
-function continueAsGuest() {
-  sessionStorage.setItem('skillsphere_guest_skipped', 'true');
-  document.getElementById('auth-modal').style.display = 'none';
+function initSaaSSystem() {
+  updateSaaSNavbarUI();
+  if (!currentUser) {
+    document.body.classList.add('app-locked');
+    switchAuthMode('login');
+    document.getElementById('auth-modal').style.display = 'flex';
+  } else {
+    document.body.classList.remove('app-locked');
+    if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
+      alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
+      openPaymentModal();
+    }
+  }
 }
 
 function updateSaaSNavbarUI() {
@@ -1141,96 +1163,116 @@ function updateSaaSNavbarUI() {
       creditBadge.style.color = '#10b981';
       if (upgradeBtn) upgradeBtn.style.display = 'none';
     } else {
-      creditBadge.innerText = '⚡ ' + currentUser.credits + ' Credits Left';
+      const daysLeft = getRemainingTrialDays(currentUser);
+      creditBadge.innerText = '🎁 ' + daysLeft + ' Days Free Left';
       if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
     }
   } else {
-    authBtn.innerText = '🔐 Login / Sign Up';
+    authBtn.innerText = '🔐 Log In';
     authBtn.onclick = openAuthModal;
-    creditBadge.innerText = '⚡ 5 Free Credits';
+    creditBadge.innerText = '🎁 15 Days Free Trial';
     if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
   }
 }
 
 function openAuthModal() {
+  switchAuthMode('login');
   document.getElementById('auth-modal').style.display = 'flex';
 }
 
 function openPaymentModal() {
   if (!currentUser) {
-    alert('Pro প্যাকেজ কেনার আগে দয়া করে আপনার নাম ও ইমেইল দিয়ে Login / Sign Up করুন!');
     openAuthModal();
     return;
   }
   document.getElementById('payment-modal').style.display = 'flex';
 }
 
-function handleUserAuth() {
-  const name = document.getElementById('auth-name').value.trim() || 'SkillSphere User';
-  const email = document.getElementById('auth-email').value.trim();
-  const pass = document.getElementById('auth-pass').value.trim();
+function handleLoginSubmit() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
 
-  if (!email || pass.length < 4) {
-    alert('দয়া করে সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
+  if (!email || !pass) {
+    alert('দয়া করে আপনার Email এবং Password লিখুন!');
+    return;
+  }
+
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (!savedUsers[email]) {
+    alert('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি! নিচের "Create New Account" বাটনে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।');
+    return;
+  }
+
+  if (savedUsers[email].password && savedUsers[email].password !== pass) {
+    alert('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+    return;
+  }
+
+  currentUser = savedUsers[email];
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  document.body.classList.remove('app-locked');
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('স্বাগতম ' + currentUser.name + '!');
+}
+
+function handleSignupSubmit() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value.trim();
+
+  if (!name || !email || pass.length < 4) {
+    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
     return;
   }
 
   const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
   if (savedUsers[email]) {
-    currentUser = savedUsers[email];
-  } else {
-    currentUser = {
-      name: name,
-      email: email,
-      credits: 5,
-      isPro: false
-    };
-    savedUsers[email] = currentUser;
-    localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+    alert('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে! অনুগ্রহ করে Log In করুন।');
+    switchAuthMode('login');
+    return;
   }
 
+  currentUser = {
+    name: name,
+    email: email,
+    password: pass,
+    trialStart: Date.now(),
+    isPro: false
+  };
+
+  savedUsers[email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
   localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+
+  document.body.classList.remove('app-locked');
   document.getElementById('auth-modal').style.display = 'none';
   updateSaaSNavbarUI();
-  alert('স্বাগতম ' + currentUser.name + '! আপনার অ্যাকাউন্ট চালু হয়েছে।');
+  alert('🎉 অভিনন্দন ' + currentUser.name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
 }
 
 function logoutUser() {
   if (confirm('আপনি কি লগআউট করতে চান?')) {
     currentUser = null;
     localStorage.removeItem('skillsphere_user');
-    sessionStorage.removeItem('skillsphere_guest_skipped');
     updateSaaSNavbarUI();
+    document.body.classList.add('app-locked');
     openAuthModal();
   }
 }
 
 function checkAndDeductCredit() {
   if (!currentUser) {
-    let guestUses = parseInt(localStorage.getItem('skillsphere_guest_uses') || '0', 10);
-    if (guestUses >= 3) {
-      alert('আপনার ফ্রি গেস্ট লিমিট শেষ! আরও ৫টি ফ্রি ক্রেডিট পেতে এখনই Login / Sign Up করুন।');
-      openAuthModal();
-      return false;
-    }
-    localStorage.setItem('skillsphere_guest_uses', (guestUses + 1).toString());
-    return true;
+    openAuthModal();
+    return false;
   }
-
   if (currentUser.isPro) return true;
 
-  if (currentUser.credits <= 0) {
-    alert('আপনার ফ্রি ক্রেডিট শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
+  if (getRemainingTrialDays(currentUser) <= 0) {
+    alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
     openPaymentModal();
     return false;
   }
-
-  currentUser.credits -= 1;
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  savedUsers[currentUser.email] = currentUser;
-  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
-  updateSaaSNavbarUI();
   return true;
 }
 
@@ -1266,4 +1308,5 @@ function submitPaymentUpgrade() {
 }
 
 window.addEventListener('DOMContentLoaded', initSaaSSystem);
+
 
