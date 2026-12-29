@@ -1102,6 +1102,7 @@ function closeModal(event) {
 
 /* =========================================================
   /* =========================================================
+   /* =========================================================
    7. AUTO-LOADER FIREBASE AUTH, FIRESTORE & PAYMENT SYSTEM
    ========================================================= */
 const firebaseConfig = {
@@ -1148,10 +1149,10 @@ function loadScriptAsync(src) {
 async function bootFirebaseEngine() {
   try {
     if (typeof firebase === 'undefined') {
-      const cdnBase = ['https://', 'gstatic.com', '/firebasejs/10.12.2/'].join('');
-      await loadScriptAsync(cdnBase + 'firebase-app-compat.js');
-      await loadScriptAsync(cdnBase + 'firebase-auth-compat.js');
-      await loadScriptAsync(cdnBase + 'firebase-firestore-compat.js');
+      const cdnBase = "https://gstatic.com";
+      await loadScriptAsync(cdnBase + "firebase-app-compat.js");
+      await loadScriptAsync(cdnBase + "firebase-auth-compat.js");
+      await loadScriptAsync(cdnBase + "firebase-firestore-compat.js");
     }
 
     if (!firebase.apps.length) {
@@ -1195,7 +1196,7 @@ async function bootFirebaseEngine() {
       }
     });
   } catch (err) {
-    console.error('Firebase load error:', err);
+    alert('Firebase Load Error: ' + err.message);
   }
 }
 
@@ -1264,13 +1265,9 @@ function openPaymentModal() {
 }
 
 async function handleGoogleLogin() {
-  if (!auth) {
-    await bootFirebaseEngine();
-  }
-  if (!auth) {
-    alert('ইন্টারনেট সংযোগ চেক করুন অথবা পেজটি রিফ্রেশ দিন।');
-    return;
-  }
+  if (!auth) await bootFirebaseEngine();
+  if (!auth) return;
+
   try {
     const provider = new firebase.auth.GoogleAuthProvider();
     await auth.signInWithPopup(provider);
@@ -1380,6 +1377,10 @@ async function submitPaymentUpgrade() {
   } catch (err) {
     alert('পেমেন্ট সাবমিট এরর: ' + err.message);
   }
+}
+
+bootFirebaseEngine();
+
 }
 
 bootFirebaseEngine();
