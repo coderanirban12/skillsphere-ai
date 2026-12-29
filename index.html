@@ -19,8 +19,8 @@
 
   <!-- Hero Section -->
   <header class="hero">
-    <h1 id="hero-title">Master Any Skill & Edit Videos Like a Pro with AI</h1>
-    <p id="hero-subtitle">Generate real AI videos from prompts, cut & rearrange 5–15 min class videos, record voiceovers, edit photos & build CVs—100% free.</p>
+    <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
+    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit 5–15 min class videos with pro controls, record voiceovers, build CVs & generate clean AI art.</p>
   </header>
 
   <!-- Main Workspace -->
@@ -29,7 +29,7 @@
     <!-- Tabs Bar -->
     <div class="tabs-bar">
       <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Skill Mentor</button>
-      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Class Video Editor (5s–15m)</button>
+      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Pro Video Editor (5s–15m)</button>
       <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo Studio</button>
       <button id="tab-cv" class="tab-btn" onclick="switchTab('cv', this)">📄 Auto CV Builder</button>
       <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
@@ -63,7 +63,7 @@
       <div class="workspace-card">
         <h2 id="mentor-heading">Smart 3-Step AI Mentor (Concept + Example + Quiz)</h2>
         <div class="input-group">
-          <input type="text" id="topic-input" placeholder="What do you want to learn today? (e.g. Spoken English, Prompt Engineering...)" onkeypress="handleEnter(event)">
+          <input type="text" id="topic-input" placeholder="বাংলা বা ইংরেজিতে যেকোনো টপিক লিখুন (যেমন: Web Development, Spoken English...)" onkeypress="handleEnter(event)">
           <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Teach Me ✨</button>
         </div>
         <div id="loading-spinner" class="loader" style="display: none;">⏳ AI Mentor is writing your formatted guide...</div>
@@ -77,15 +77,14 @@
       </div>
     </section>
 
-    <!-- Section 2: Pro AI & Class Video Editor (Cut, Reorder, Voiceover, Filters) -->
+    <!-- Section 2: Pro AI & Class Video Editor -->
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="vid-heading">🎬 AI Video Maker & 15-Min Class Timeline Editor</h2>
-        <p class="sub-note" id="vid-subnote">Create AI videos from any prompt OR upload your 5–15 min class video to cut clips, rearrange scenes, record voiceover & apply filters!</p>
+        <h2 id="vid-heading">🎬 AI Video Generator & Pro Timeline Video Editor</h2>
+        <p class="sub-note" id="vid-subnote">Write a prompt in Bangla or English to generate AI videos—or upload your 5–15 min class video to cut, split, rearrange, adjust speed/filters & add voiceover!</p>
         
-        <!-- Option A: Generate from Prompt -->
         <div class="input-group">
-          <input type="text" id="shorts-topic-input" placeholder="Describe AI video topic (e.g. Birds flying in nature, IELTS speaking class...)">
+          <input type="text" id="shorts-topic-input" placeholder="প্রম্পট লিখুন (যেমন: আকাশে পাখি উড়ছে, Future of AI, IELTS Speaking...)">
           <select id="video-duration" class="format-select" onchange="autoAdjustRatioByDuration()">
             <option value="5">⏱️ 5 Seconds (9:16)</option>
             <option value="15">⏱️ 15 Seconds (9:16)</option>
@@ -99,13 +98,13 @@
             <option value="16:9">🖥️ 16:9 (YouTube / Class)</option>
           </select>
           <select id="voice-lang" class="format-select">
-            <option value="en-US">🎙️ AI English Voice</option>
-            <option value="bn-BD">🎙️ AI বাংলা ভয়েস</option>
+            <option value="en-GB">🎙️ Natural UK English Voice</option>
+            <option value="en-US">🎙️ Natural US English Voice</option>
+            <option value="bn-BD">🎙️ বাংলা এআই ভয়েস (Bangla)</option>
           </select>
           <button class="primary-btn" onclick="createAutoShorts()">✨ Create AI Video</button>
         </div>
 
-        <!-- Option B: Upload Class Video / Clips & Record Voiceover -->
         <div class="custom-clip-bar">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <label class="download-btn" style="cursor: pointer; display: inline-block;">
@@ -124,10 +123,9 @@
           </div>
         </div>
 
-        <!-- Video Studio Workspace -->
         <div id="shorts-studio" class="shorts-studio-grid" style="display: none;">
           
-          <!-- Left: Video Player & Visual Filter Controls -->
+          <!-- Left: Video Player & Pro Video Editing Controls -->
           <div class="phone-preview-container">
             <canvas id="shorts-canvas" width="540" height="960"></canvas>
             
@@ -139,9 +137,23 @@
               <button id="export-shorts-btn" class="download-btn" onclick="exportAutoShortsVideo()">⬇️ Export & Download Video</button>
             </div>
 
-            <!-- Video Color & Text Styling Panel -->
+            <!-- Advanced Video Editing Tools -->
             <div class="video-fx-box">
-              <h4>🎨 Video Look & Subtitle Style</h4>
+              <h4>🎛️ Pro Video Editor Controls</h4>
+
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px;">
+                <button class="mini-btn" onclick="applyVideoPreset('normal')">Normal</button>
+                <button class="mini-btn" onclick="applyVideoPreset('cinema')">Cinema</button>
+                <button class="mini-btn" onclick="applyVideoPreset('vivid')">Vivid</button>
+                <button class="mini-btn" onclick="applyVideoPreset('bw')">B&W</button>
+              </div>
+
+              <label>⚡ Playback Speed: <span id="vid-speed-val">1.0</span>x</label>
+              <input type="range" id="vid-speed" min="0.5" max="2.0" step="0.25" value="1.0" oninput="updateVideoSpeed()">
+
+              <label>🔍 Video Zoom: <span id="vid-zoom-val">100</span>%</label>
+              <input type="range" id="vid-zoom" min="100" max="150" value="100" oninput="refreshCurrentVideoFrame()">
+
               <label>☀️ Brightness: <span id="vid-bright-val">100</span>%</label>
               <input type="range" id="vid-brightness" min="50" max="170" value="100" oninput="refreshCurrentVideoFrame()">
               
@@ -151,9 +163,13 @@
               <label>🎨 Saturation: <span id="vid-sat-val">100</span>%</label>
               <input type="range" id="vid-saturation" min="0" max="200" value="100" oninput="refreshCurrentVideoFrame()">
 
-              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 6px;">
-                <label>✍️ Subtitle Color:</label>
-                <input type="color" id="vid-text-color" value="#facc15" onchange="refreshCurrentVideoFrame()" style="width: 45px; height: 30px; border: none; cursor: pointer;">
+              <div style="display: flex; gap: 6px; align-items: center; margin-top: 4px;">
+                <select id="vid-text-pos" class="format-select" style="padding: 5px; font-size: 12px; flex: 1;" onchange="refreshCurrentVideoFrame()">
+                  <option value="bottom">Text: Bottom</option>
+                  <option value="center">Text: Center</option>
+                  <option value="top">Text: Top</option>
+                </select>
+                <input type="color" id="vid-text-color" value="#facc15" onchange="refreshCurrentVideoFrame()" style="width: 38px; height: 30px; border: none; cursor: pointer;">
               </div>
             </div>
           </div>
@@ -267,18 +283,18 @@
       </div>
     </section>
 
-    <!-- Section 5: Free AI Image Creator (Zero Server Busy Error) -->
+    <!-- Section 5: Free AI Image Creator -->
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
-        <p class="sub-note">Type in English or Bangla—instant high-resolution images with zero server errors or watermarks.</p>
+        <p class="sub-note">Type in Bangla or English—AI generates clean, high-resolution images with zero watermarks.</p>
         <div class="input-group">
-          <input type="text" id="image-prompt-input" placeholder='Describe your image (e.g. "Birds flying over green mountains at sunset")'>
+          <input type="text" id="image-prompt-input" placeholder='ছবির বর্ণনা লিখুন (যেমন: "পাহাড়ের ওপর দিয়ে পাখি উড়ছে" বা "Futuristic laptop workspace")'>
           <select id="img-style" class="format-select">
-            <option value="photography">📸 Realistic Photo</option>
-            <option value="3d art">🧸 3D Animation</option>
-            <option value="cinematic">🎬 Cinematic Scene</option>
-            <option value="illustration">🌸 Digital Art</option>
+            <option value="photorealistic, 8k, detailed">📸 Realistic Photo</option>
+            <option value="3d pixar render, vibrant">🧸 3D Animation</option>
+            <option value="cinematic digital art">🎬 Cinematic Art</option>
+            <option value="anime illustration">🌸 Anime Style</option>
           </select>
           <select id="img-ratio" class="format-select">
             <option value="1024x1024">⬜ Square (1:1)</option>
@@ -287,7 +303,7 @@
           </select>
           <button class="primary-btn" onclick="generateFreeImage()">Generate Image 🚀</button>
         </div>
-        <div id="img-loader" class="loader" style="display: none;">🎨 Generating your clean image...</div>
+        <div id="img-loader" class="loader" style="display: none;">🎨 Generating your clean AI image... Please wait a few seconds...</div>
         <div id="generated-image-box" class="image-preview-box" style="display: none;">
           <img id="ai-generated-img" crossorigin="anonymous" alt="Generated Art">
           <div style="margin-top: 15px;">
