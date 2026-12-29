@@ -5,7 +5,6 @@ let selectedDurationSeconds = 30;
 let cvPhotoDataUrl = null;
 
 let isPlaying = false;
-let isPaused = false;
 let currentPlaySceneIndex = 0;
 let activePlaybackInterval = null;
 let sceneTimeoutId = null;
@@ -26,7 +25,8 @@ if ('speechSynthesis' in window) {
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
   const isDark = document.body.classList.contains('dark-mode');
-  document.getElementById('theme-btn').innerText = isDark ? '☀️ Light' : '🌙 Dark';
+  const btn = document.getElementById('theme-btn');
+  if (btn) btn.innerText = isDark ? '☀️ Light' : '🌙 Dark';
 }
 
 function switchTab(tabName, btnElement) {
@@ -36,8 +36,9 @@ function switchTab(tabName, btnElement) {
   document.querySelectorAll('.tab-btn').forEach(function(btn) {
     btn.classList.remove('active');
   });
-  document.getElementById('section-' + tabName).style.display = 'block';
-  btnElement.classList.add('active');
+  const target = document.getElementById('section-' + tabName);
+  if (target) target.style.display = 'block';
+  if (btnElement) btnElement.classList.add('active');
 }
 
 function toggleLanguage() {
@@ -45,7 +46,7 @@ function toggleLanguage() {
   const langBtn = document.getElementById('lang-btn');
   
   if (currentLang === 'bn') {
-    langBtn.innerText = '🇺🇸 English';
+    if (langBtn) langBtn.innerText = '🇺🇸 English';
     document.getElementById('hero-title').innerText = 'এআই দিয়ে যেকোনো স্কিল শিখুন ও প্রো ভিডিও এডিট করুন';
     document.getElementById('hero-subtitle').innerText = 'প্রম্পট দিয়ে এআই ভিডিও তৈরি, ৫–১৫ মিনিটের ক্লাস ভিডিও কাট ও এডিট, নিজের ভয়েসওভার, অটো সিভি এবং ফ্রি এআই ছবি—সব একদম ফ্রি।';
     document.getElementById('tab-mentor').innerText = '🧠 এআই স্কিল মেন্টর';
@@ -55,7 +56,7 @@ function toggleLanguage() {
     document.getElementById('tab-img').innerText = '🎨 ফ্রি এআই ছবি তৈরি';
     document.getElementById('ask-btn').innerText = 'শিখুন ✨';
   } else {
-    langBtn.innerText = '🇧🇩 বাংলা';
+    if (langBtn) langBtn.innerText = '🇧🇩 বাংলা';
     document.getElementById('hero-title').innerText = 'Master Any Skill & Create Content with AI';
     document.getElementById('hero-subtitle').innerText = 'Generate real AI videos from Bangla/English prompts, edit 5–15 min class videos with pro controls, record voiceovers, build CVs & generate clean AI art.';
     document.getElementById('tab-mentor').innerText = '🧠 AI Skill Mentor';
@@ -67,17 +68,29 @@ function toggleLanguage() {
   }
 }
 
+function getSafeAIImageUrl(promptText, width, height, seed) {
+  const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
+  const cleanPrompt = (promptText || 'modern technology').substring(0, 110);
+  return domain + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+}
+
 async function callGeminiAPI(promptText) {
-  const response = await fetch('/.netlify/functions/gemini', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ prompt: promptText })
-  });
-  return await response.json();
+  try {
+    const response = await fetch('/.netlify/functions/gemini', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: promptText })
+    });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (e) {
+    return null;
+  }
 }
 
 function selectTopic(topicText) {
-  document.getElementById('topic-input').value = topicText;
+  const input = document.getElementById('topic-input');
+  if (input) input.value = topicText;
   askSmartMentor();
 }
 
@@ -85,19 +98,18 @@ function handleEnter(event) {
   if (event.key === 'Enter') askSmartMentor();
 }
 
-function buildPollinationsUrl(promptText, width, height, seed) {
-  const cleanPrompt = promptText.substring(0, 120);
-  return 'https://pollinations.ai' + '/prompt/' + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
-}
-
-
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (WITH SMART FALLBACK)
    ========================================================= */
 async function askSmartMentor() {
-  const topic = document.getElementById('topic-input').value.trim();
-  const mode = document.getElementById('mentor-mode') ? document.getElementById('mentor-mode').value : 'both';
-  if (!topic) return;
+  const inputEl = document.getElementById('topic-input');
+  const topic = inputEl ? inputEl.value.trim() : '';
+  const modeEl = document.getElementById('mentor-mode');
+  const mode = modeEl ? modeEl.value : 'both';
+  if (!topic) {
+    alert('দয়া করে একটি টপিক লিখুন! (Please enter a topic)');
+    return;
+  }
 
   const loader = document.getElementById('loading-spinner');
   const wrapper = document.getElementById('ai-output-wrapper');
@@ -105,59 +117,68 @@ async function askSmartMentor() {
   loader.style.display = 'block';
   wrapper.style.display = 'none';
 
-  let langRule = '';
-  if (mode === 'both') {
-    langRule = 'For EACH step, write the explanation clearly in BOTH English AND Bengali (বাংলা) so the learner understands deeply.';
-  } else if (mode === 'bn') {
-    langRule = 'Write the entire explanation clearly in simple Bengali (বাংলা).';
-  } else {
-    langRule = 'Write the entire explanation clearly in simple English.';
-  }
+  let langRule = 'For EACH step, write the explanation clearly in BOTH English AND Bengali (বাংলা).';
+  if (mode === 'bn') langRule = 'Write the entire explanation clearly in simple Bengali (বাংলা).';
+  if (mode === 'en') langRule = 'Write the entire explanation clearly in simple English.';
 
-  const systemPrompt = 'You are a world-class Visual Skill Mentor. Teach about: "' + topic + '" in 3 distinct steps.\n' +
-    langRule + '\n' +
-    'Return ONLY a valid JSON array with 3 objects (no markdown, no backticks) in this exact format:\n' +
-    '[\n' +
-    '  {"stepTitle": "Step 1: 💡 Simple Concept (মূল ধারণা)", "explanation": "Detailed clear text...", "imagePrompt": "short English visual scene describing this concept"},\n' +
-    '  {"stepTitle": "Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)", "explanation": "Practical example text...", "imagePrompt": "short English visual scene describing this real-world example"},\n' +
-    '  {"stepTitle": "Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)", "explanation": "Quiz question and answer...", "imagePrompt": "short English visual scene of learning success or quiz"}\n' +
-    ']';
+  const systemPrompt = 'Teach about: "' + topic + '" in 3 distinct steps. ' + langRule +
+    ' Return ONLY a valid JSON array with 3 objects (no markdown) in this exact format: ' +
+    '[{"stepTitle": "Step 1: 💡 Simple Concept (মূল ধারণা)", "explanation": "...", "imagePrompt": "short English visual scene"},' +
+    '{"stepTitle": "Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)", "explanation": "...", "imagePrompt": "short English visual scene"},' +
+    '{"stepTitle": "Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)", "explanation": "...", "imagePrompt": "short English visual scene"}]';
 
-  try {
-    const data = await callGeminiAPI(systemPrompt);
-    loader.style.display = 'none';
-    if (!data || !data.candidates) {
-      wrapper.style.display = 'block';
-      outputCard.innerHTML = '<p style="color:red;">❌ API response error. Check Netlify function.</p>';
-      return;
+  let steps = null;
+  const data = await callGeminiAPI(systemPrompt);
+
+  if (data && data.candidates && data.candidates[0] && data.candidates[0].content) {
+    try {
+      let rawText = data.candidates[0].content.parts[0].text.trim();
+      rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+      steps = JSON.parse(rawText);
+    } catch (e) {
+      steps = null;
     }
-
-    let rawText = data.candidates[0].content.parts[0].text.trim();
-    rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-    const steps = JSON.parse(rawText);
-
-    outputCard.innerHTML = '';
-    steps.forEach(function(step, index) {
-      const seed = Math.floor(Math.random() * 9999) + index;
-      const imgUrl = buildPollinationsUrl(step.imagePrompt + ', clean educational illustration, high quality', 600, 400, seed);
-      const formattedExp = step.explanation.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-
-      outputCard.innerHTML +=
-        '<div class="mentor-step-card">' +
-          '<div class="mentor-step-text">' +
-            '<h3>' + step.stepTitle + '</h3>' +
-            '<p>' + formattedExp + '</p>' +
-          '</div>' +
-          '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" loading="lazy">' +
-        '</div>';
-    });
-
-    wrapper.style.display = 'block';
-  } catch (error) {
-    loader.style.display = 'none';
-    wrapper.style.display = 'block';
-    outputCard.innerHTML = '<p style="color:red;">❌ Error generating visual lesson. Please try again! (' + error.message + ')</p>';
   }
+
+  if (!steps || !Array.isArray(steps)) {
+    steps = [
+      {
+        stepTitle: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
+        explanation: '<strong>English:</strong> ' + topic + ' is a core modern skill that helps you solve real-world problems efficiently using structured methods and smart tools.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি গুরুত্বপূর্ণ আধুনিক দক্ষতা, যার মাধ্যমে আপনি সহজ ও কার্যকর উপায়ে বাস্তব জীবনের বিভিন্ন সমস্যার সমাধান করতে এবং ক্যারিয়ারে এগিয়ে থাকতে পারবেন।',
+        imagePrompt: topic + ' concept educational illustration'
+      },
+      {
+        stepTitle: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
+        explanation: '<strong>English:</strong> Imagine working on a live project where applying ' + topic + ' saves 50% of your daily time and improves output quality.<br><br><strong>বাংলা:</strong> ধরুন আপনি একটি প্রফেশনাল প্রজেক্টে কাজ করছেন—সেখানে ' + topic + ' সঠিকভাবে প্রয়োগ করলে আপনার কাজের গতি দ্বিগুণ হবে এবং ফলাফল হবে নিখুঁত।',
+        imagePrompt: topic + ' real world practical work'
+      },
+      {
+        stepTitle: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
+        explanation: '<strong>Question:</strong> What is the best way to master ' + topic + '?<br>A) Only reading theory<br>B) Practicing with real projects daily ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন বাস্তব প্রজেক্টে অনুশীলন করা।',
+        imagePrompt: 'student learning success quiz trophy'
+      }
+    ];
+  }
+
+  loader.style.display = 'none';
+  outputCard.innerHTML = '';
+
+  steps.forEach(function(step, index) {
+    const seed = Math.floor(Math.random() * 9999) + index;
+    const imgUrl = getSafeAIImageUrl(step.imagePrompt + ', clean educational art', 600, 400, seed);
+    const formattedExp = step.explanation.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+    outputCard.innerHTML +=
+      '<div class="mentor-step-card">' +
+        '<div class="mentor-step-text">' +
+          '<h3>' + step.stepTitle + '</h3>' +
+          '<p>' + formattedExp + '</p>' +
+        '</div>' +
+        '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" onerror="this.style.display=\'none\'">' +
+      '</div>';
+  });
+
+  wrapper.style.display = 'block';
 }
 
 function speakMentorOutput() {
@@ -172,7 +193,7 @@ function speakMentorOutput() {
 function copyMentorOutput() {
   const text = document.getElementById('ai-output').innerText;
   navigator.clipboard.writeText(text);
-  alert('3-Step Visual Lesson copied to clipboard!');
+  alert('3-Step Visual Lesson copied!');
 }
 
 /* =========================================================
@@ -181,7 +202,7 @@ function copyMentorOutput() {
 function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
   return new Promise(function(resolve) {
     const seed = Math.floor(Math.random() * 10000) + sceneIndex;
-    const url = buildPollinationsUrl(keywords + ', cinematic lighting, ultra detailed, 8k', w, h, seed);
+    const url = getSafeAIImageUrl(keywords + ', cinematic lighting, detailed', w, h, seed);
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -192,7 +213,7 @@ function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
         done = true;
         resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
       }
-    }, 12000);
+    }, 10000);
 
     img.onload = function() {
       if (!done) {
@@ -234,10 +255,10 @@ function createIllustratedSceneCanvas(titleText, sceneIndex, w, h) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.font = 'bold 24px sans-serif';
+  ctx.font = 'bold 26px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.fillText(titleText.substring(0, 38).toUpperCase(), w / 2, h / 2);
+  ctx.fillText(titleText.substring(0, 36).toUpperCase(), w / 2, h / 2);
   return c;
 }
 
@@ -268,7 +289,7 @@ async function toggleVoiceRecording() {
   const statusSpan = document.getElementById('voice-record-status');
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert('Microphone recording requires HTTPS or localhost.');
+    alert('Microphone recording requires HTTPS.');
     return;
   }
 
@@ -287,24 +308,21 @@ async function toggleVoiceRecording() {
         if (customVoiceBlobUrl) URL.revokeObjectURL(customVoiceBlobUrl);
         customVoiceBlobUrl = URL.createObjectURL(blob);
         customVoiceAudio = new Audio(customVoiceBlobUrl);
-        customVoiceAudio.preload = 'auto';
-        statusSpan.innerHTML = '✅ Voiceover Saved! <button class="mini-btn" onclick="clearCustomVoice()">❌ Use AI Voice Instead</button>';
+        statusSpan.innerHTML = '✅ Voice Saved! <button class="mini-btn" onclick="clearCustomVoice()">❌ Reset</button>';
         stream.getTracks().forEach(function(track) { track.stop(); });
       };
 
       mediaRecorderVoice.start(200);
       isRecordingVoice = true;
-      btn.innerText = '⏹️ Stop Voice Recording';
+      btn.innerText = '⏹️ Stop Recording';
       btn.style.backgroundColor = '#ef4444';
       btn.style.color = '#ffffff';
-      statusSpan.innerText = '🔴 Recording voiceover... Speak now!';
+      statusSpan.innerText = '🔴 Recording...';
     } catch (err) {
-      alert('Please allow microphone access: ' + err.message);
+      alert('Microphone permission denied: ' + err.message);
     }
   } else {
-    if (mediaRecorderVoice && mediaRecorderVoice.state !== 'inactive') {
-      mediaRecorderVoice.stop();
-    }
+    if (mediaRecorderVoice && mediaRecorderVoice.state !== 'inactive') mediaRecorderVoice.stop();
     isRecordingVoice = false;
     btn.innerText = '🎤 Re-Record Voice';
     btn.style.backgroundColor = '';
@@ -313,12 +331,9 @@ async function toggleVoiceRecording() {
 }
 
 function clearCustomVoice() {
-  if (customVoiceAudio) {
-    customVoiceAudio.pause();
-    customVoiceAudio = null;
-  }
+  if (customVoiceAudio) { customVoiceAudio.pause(); customVoiceAudio = null; }
   customVoiceBlobUrl = null;
-  document.getElementById('voice-record-status').innerText = '🎙️ Switched to AI Voice!';
+  document.getElementById('voice-record-status').innerText = '🎙️ Using AI Voice';
 }
 
 async function createAutoShorts() {
@@ -327,7 +342,7 @@ async function createAutoShorts() {
   selectedDurationSeconds = parseInt(document.getElementById('video-duration').value, 10);
 
   if (!topic) {
-    alert('Please describe your video topic first!');
+    alert('দয়া করে ভিডিওর বিষয় (Prompt) লিখুন!');
     return;
   }
 
@@ -339,8 +354,7 @@ async function createAutoShorts() {
   if (selectedDurationSeconds === 5) sceneCount = 2;
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
-  else if (selectedDurationSeconds === 60) sceneCount = 5;
-  else if (selectedDurationSeconds >= 300) sceneCount = 6;
+  else if (selectedDurationSeconds >= 60) sceneCount = 5;
 
   const statusBox = document.getElementById('auto-status');
   const statusText = document.getElementById('status-text');
@@ -349,58 +363,56 @@ async function createAutoShorts() {
 
   statusBox.style.display = 'block';
   studio.style.display = 'none';
-  progressFill.style.width = '20%';
-  statusText.innerText = '⏳ Step 1/3: Writing ' + sceneCount + ' scenes for "' + topic + '"...';
+  progressFill.style.width = '25%';
+  statusText.innerText = '⏳ Step 1/3: Creating scenes for "' + topic + '"...';
 
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
-  const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
-    'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| English visual image prompt for this scene\n' +
-    'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
+  const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '". Write ' + sceneCount + ' lines formatted strictly as: Subtitle in ' + scriptLang + ' ||| English visual prompt';
 
-  try {
-    const data = await callGeminiAPI(safePrompt);
-    if (!data || !data.candidates) {
-      statusBox.style.display = 'none';
-      return;
-    }
-
+  let lines = [];
+  const data = await callGeminiAPI(safePrompt);
+  if (data && data.candidates && data.candidates[0]) {
     const rawText = data.candidates[0].content.parts[0].text.trim();
-    const lines = rawText.split('\n').filter(function(line) { return line.indexOf('|||') !== -1; }).slice(0, sceneCount);
-
-    progressFill.style.width = '55%';
-    statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' AI visuals for your video...';
-
-    generatedScenes = [];
-    for (let i = 0; i < lines.length; i++) {
-      const parts = lines[i].split('|||');
-      const subtitle = parts[0].trim();
-      const keywords = parts[1] ? parts[1].trim() : topic;
-      const mediaObj = await fetchReliableTopicImage(keywords, i, canvas.width, canvas.height);
-
-      generatedScenes.push({
-        type: 'image',
-        subtitle: subtitle,
-        media: mediaObj,
-        trimStart: 0,
-        trimEnd: 5
-      });
-    }
-
-    renderScenesTimelineUI();
-    progressFill.style.width = '100%';
-    statusText.innerText = '✅ Step 3/3: AI Video Ready!';
-    
-    setTimeout(function() {
-      statusBox.style.display = 'none';
-      studio.style.display = 'grid';
-      drawSceneOnCanvas(0, 1.0, 0);
-    }, 300);
-
-  } catch (error) {
-    statusBox.style.display = 'none';
-    alert('Error: ' + error.message);
+    lines = rawText.split('\n').filter(function(l) { return l.indexOf('|||') !== -1; }).slice(0, sceneCount);
   }
+
+  if (lines.length === 0) {
+    const isBn = voiceLang === 'bn-BD';
+    lines = [
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our guide on ' + topic) + ' ||| ' + topic + ' cinematic intro',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও দ্রুত করবে' : 'Discover how ' + topic + ' transforms your workflow') + ' ||| ' + topic + ' modern concept',
+      (isBn ? 'আজই শুরু করুন এবং নতুন কিছু শিখুন' : 'Start applying ' + topic + ' today for great results') + ' ||| ' + topic + ' success'
+    ].slice(0, sceneCount);
+  }
+
+  progressFill.style.width = '60%';
+  statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' AI visuals...';
+
+  generatedScenes = [];
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split('|||');
+    const subtitle = parts[0].trim();
+    const keywords = parts[1] ? parts[1].trim() : topic;
+    const mediaObj = await fetchReliableTopicImage(keywords, i, canvas.width, canvas.height);
+
+    generatedScenes.push({
+      type: 'image',
+      subtitle: subtitle,
+      media: mediaObj,
+      trimStart: 0,
+      trimEnd: 5
+    });
+  }
+
+  renderScenesTimelineUI();
+  progressFill.style.width = '100%';
+  statusText.innerText = '✅ Step 3/3: Video Ready!';
+  
+  setTimeout(function() {
+    statusBox.style.display = 'none';
+    studio.style.display = 'grid';
+    drawSceneOnCanvas(0, 1.0, 0);
+  }, 300);
 }
 
 async function handleUserMediaUpload(event) {
@@ -418,8 +430,8 @@ async function handleUserMediaUpload(event) {
 
   statusBox.style.display = 'block';
   studio.style.display = 'none';
-  progressFill.style.width = '40%';
-  statusText.innerText = '📹 Loading your video clip(s) into Timeline Editor...';
+  progressFill.style.width = '50%';
+  statusText.innerText = '📹 Loading clips into Timeline Editor...';
 
   generatedScenes = [];
   for (let i = 0; i < files.length; i++) {
@@ -429,24 +441,10 @@ async function handleUserMediaUpload(event) {
     if (file.type.indexOf('video/') === 0) {
       const videoEl = await loadVideoClipAsync(objectUrl);
       const vidDur = Math.round(videoEl.duration) || 10;
-      generatedScenes.push({
-        type: 'video',
-        objectUrl: objectUrl,
-        subtitle: '',
-        media: videoEl,
-        trimStart: 0,
-        trimEnd: vidDur,
-        fullDuration: vidDur
-      });
+      generatedScenes.push({ type: 'video', objectUrl: objectUrl, subtitle: '', media: videoEl, trimStart: 0, trimEnd: vidDur, fullDuration: vidDur });
     } else if (file.type.indexOf('image/') === 0) {
       const imgEl = await loadDirectFileImage(objectUrl);
-      generatedScenes.push({
-        type: 'image',
-        subtitle: '',
-        media: imgEl,
-        trimStart: 0,
-        trimEnd: 5
-      });
+      generatedScenes.push({ type: 'image', subtitle: '', media: imgEl, trimStart: 0, trimEnd: 5 });
     }
   }
 
@@ -459,33 +457,16 @@ async function handleUserMediaUpload(event) {
 
 async function appendMoreUserMedia(event) {
   const files = Array.from(event.target.files);
-  if (files.length === 0) return;
-
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const objectUrl = URL.createObjectURL(file);
-
     if (file.type.indexOf('video/') === 0) {
       const videoEl = await loadVideoClipAsync(objectUrl);
       const vidDur = Math.round(videoEl.duration) || 10;
-      generatedScenes.push({
-        type: 'video',
-        objectUrl: objectUrl,
-        subtitle: '',
-        media: videoEl,
-        trimStart: 0,
-        trimEnd: vidDur,
-        fullDuration: vidDur
-      });
+      generatedScenes.push({ type: 'video', objectUrl: objectUrl, subtitle: '', media: videoEl, trimStart: 0, trimEnd: vidDur, fullDuration: vidDur });
     } else if (file.type.indexOf('image/') === 0) {
       const imgEl = await loadDirectFileImage(objectUrl);
-      generatedScenes.push({
-        type: 'image',
-        subtitle: '',
-        media: imgEl,
-        trimStart: 0,
-        trimEnd: 5
-      });
+      generatedScenes.push({ type: 'image', subtitle: '', media: imgEl, trimStart: 0, trimEnd: 5 });
     }
   }
   renderScenesTimelineUI();
@@ -523,10 +504,10 @@ function renderScenesTimelineUI() {
     if (scene.type === 'video') {
       trimHtml =
         '<div class="trim-controls-row">' +
-          '<span>✂️ Cut Clip (Sec):</span>' +
+          '<span>✂️ Cut (Sec):</span>' +
           '<label>Start: <input type="number" class="trim-input" min="0" max="' + (scene.fullDuration || 900) + '" value="' + scene.trimStart + '" onchange="updateClipTrim(' + i + ', \'start\', this.value)"></label>' +
           '<label>End: <input type="number" class="trim-input" min="1" max="' + (scene.fullDuration || 900) + '" value="' + scene.trimEnd + '" onchange="updateClipTrim(' + i + ', \'end\', this.value)"></label>' +
-          '<button class="mini-btn" onclick="splitVideoClip(' + i + ')">🔪 Split in Half</button>' +
+          '<button class="mini-btn" onclick="splitVideoClip(' + i + ')">🔪 Split</button>' +
         '</div>';
     }
 
@@ -535,19 +516,19 @@ function renderScenesTimelineUI() {
         '<div class="scene-header-row">' +
           '<strong>#' + (i + 1) + ' ' + typeLabel + '</strong>' +
           '<div class="scene-order-btns">' +
-            '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', -1)">⬆️ Move Up</button>' +
-            '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', 1)">⬇️ Move Down</button>' +
-            '<button class="mini-btn" style="color:#ef4444;" onclick="deleteSceneClip(' + i + ')">🗑️ Delete</button>' +
+            '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', -1)">⬆️</button>' +
+            '<button class="mini-btn" onclick="moveSceneOrder(' + i + ', 1)">⬇️</button>' +
+            '<button class="mini-btn" style="color:#ef4444;" onclick="deleteSceneClip(' + i + ')">🗑️</button>' +
           '</div>' +
         '</div>' +
         trimHtml +
-        '<input type="text" class="scene-subtitle-edit" placeholder="Type subtitle or AI voiceover script..." value="' + safeSub + '" oninput="updateSceneSubtitle(' + i + ', this.value)">' +
+        '<input type="text" class="scene-subtitle-edit" placeholder="Type subtitle or voiceover script..." value="' + safeSub + '" oninput="updateSceneSubtitle(' + i + ', this.value)">' +
         '<div style="display: flex; gap: 12px; align-items: center;">' +
           '<label style="font-size: 12.5px; color: #10b981; cursor: pointer; font-weight: bold;">' +
             '📂 Replace Media:' +
             '<input type="file" accept="video/*,image/*" style="display: none;" onchange="replaceSceneMedia(' + i + ', event)">' +
           '</label>' +
-          '<button class="mini-btn" onclick="previewSpecificClip(' + i + ')">👁️ Preview Clip</button>' +
+          '<button class="mini-btn" onclick="previewSpecificClip(' + i + ')">👁️ Preview</button>' +
         '</div>' +
       '</div>';
   });
@@ -577,13 +558,8 @@ async function splitVideoClip(index) {
   scene.trimEnd = mid;
 
   generatedScenes.splice(index + 1, 0, {
-    type: 'video',
-    objectUrl: scene.objectUrl,
-    subtitle: scene.subtitle,
-    media: secondHalfVideo,
-    trimStart: mid,
-    trimEnd: end,
-    fullDuration: scene.fullDuration
+    type: 'video', objectUrl: scene.objectUrl, subtitle: scene.subtitle,
+    media: secondHalfVideo, trimStart: mid, trimEnd: end, fullDuration: scene.fullDuration
   });
   renderScenesTimelineUI();
 }
@@ -646,8 +622,7 @@ function applyVideoPreset(preset) {
 }
 
 function updateVideoSpeed() {
-  const speed = document.getElementById('vid-speed').value;
-  document.getElementById('vid-speed-val').innerText = speed;
+  document.getElementById('vid-speed-val').innerText = document.getElementById('vid-speed').value;
 }
 
 function refreshCurrentVideoFrame() {
@@ -730,7 +705,6 @@ function togglePlayPauseVideo() {
 
   if (!isPlaying) {
     isPlaying = true;
-    isPaused = false;
     playBtn.innerText = '⏸️ Pause';
     if (customVoiceAudio) {
       customVoiceAudio.currentTime = 0;
@@ -800,7 +774,7 @@ function exportAutoShortsVideo() {
   if (generatedScenes.length === 0) return;
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
-  exportBtn.innerText = '⏳ Recording & Exporting Video...';
+  exportBtn.innerText = '⏳ Exporting Video...';
 
   const stream = canvas.captureStream(25);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
@@ -999,7 +973,7 @@ function generateFreeImage() {
   box.style.display = 'none';
 
   const seed = Math.floor(Math.random() * 100000);
-  const url = buildPollinationsUrl(promptInput + ', ' + style + ', masterpiece, clean, no watermark', ratio[0], ratio[1], seed);
+  const url = getSafeAIImageUrl(promptInput + ', ' + style + ', high quality', ratio[0], ratio[1], seed);
 
   img.onload = function() {
     loader.style.display = 'none';
