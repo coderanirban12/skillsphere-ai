@@ -85,12 +85,17 @@ function handleEnter(event) {
   if (event.key === 'Enter') askSmartMentor();
 }
 
+function buildPollinationsUrl(promptText, width, height, seed) {
+  const base = 'https://pollinations.ai' + '/prompt/';
+  return base + encodeURIComponent(promptText) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+}
+
 /* =========================================================
    1. 3-STEP VISUAL & BILINGUAL AI MENTOR
    ========================================================= */
 async function askSmartMentor() {
   const topic = document.getElementById('topic-input').value.trim();
-  const mode = document.getElementById('mentor-mode').value;
+  const mode = document.getElementById('mentor-mode') ? document.getElementById('mentor-mode').value : 'both';
   if (!topic) return;
 
   const loader = document.getElementById('loading-spinner');
@@ -120,7 +125,11 @@ async function askSmartMentor() {
   try {
     const data = await callGeminiAPI(systemPrompt);
     loader.style.display = 'none';
-    if (!data || !data.candidates) return;
+    if (!data || !data.candidates) {
+      wrapper.style.display = 'block';
+      outputCard.innerHTML = '<p style="color:red;">❌ API response error. Check Netlify function.</p>';
+      return;
+    }
 
     let rawText = data.candidates[0].content.parts[0].text.trim();
     rawText = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
@@ -129,7 +138,7 @@ async function askSmartMentor() {
     outputCard.innerHTML = '';
     steps.forEach(function(step, index) {
       const seed = Math.floor(Math.random() * 9999) + index;
-      const imgUrl = 'https://pollinations.ai' + encodeURIComponent(step.imagePrompt + ', clean educational illustration, high quality') + '?width=600&height=400&seed=' + seed + '&nologo=true';
+      const imgUrl = buildPollinationsUrl(step.imagePrompt + ', clean educational illustration, high quality', 600, 400, seed);
       const formattedExp = step.explanation.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
       outputCard.innerHTML +=
@@ -166,13 +175,12 @@ function copyMentorOutput() {
 }
 
 /* =========================================================
-   2. AI VIDEO GENERATOR (POLLINATIONS.AI) & PRO VIDEO EDITOR
+   2. AI VIDEO GENERATOR & PRO VIDEO EDITOR
    ========================================================= */
 function fetchReliableTopicImage(keywords, sceneIndex, w, h) {
   return new Promise(function(resolve) {
     const seed = Math.floor(Math.random() * 10000) + sceneIndex;
-    const promptQuery = encodeURIComponent(keywords + ', cinematic lighting, ultra detailed, 8k');
-    const url = 'https://pollinations.ai' + promptQuery + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true';
+    const url = buildPollinationsUrl(keywords + ', cinematic lighting, ultra detailed, 8k', w, h, seed);
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -969,7 +977,7 @@ function copyCVText() {
 }
 
 /* =========================================================
-   5. FREE AI IMAGE CREATOR (INSTANT POLLINATIONS.AI)
+   5. FREE AI IMAGE CREATOR
    ========================================================= */
 function generateFreeImage() {
   const promptInput = document.getElementById('image-prompt-input').value.trim();
@@ -985,33 +993,12 @@ function generateFreeImage() {
   const box = document.getElementById('generated-image-box');
   const img = document.getElementById('ai-generated-img');
 
+  loader.innerText = '🎨 ছবি তৈরি হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন...';
   loader.style.display = 'block';
   box.style.display = 'none';
 
-  const fullPrompt = encodeURIComponent
-/* =========================================================
-   5. FREE AI IMAGE CREATOR (INSTANT POLLINATIONS.AI)
-   ========================================================= */
-function generateFreeImage() {
-  const promptInput = document.getElementById('image-prompt-input').value.trim();
-  const style = document.getElementById('img-style').value;
-  const ratio = document.getElementById('img-ratio').value.split('x');
-
-  if (!promptInput) {
-    alert('দয়া করে ছবির বর্ণনা (Prompt) লিখুন!');
-    return;
-  }
-
-  const loader = document.getElementById('img-loader');
-  const box = document.getElementById('generated-image-box');
-  const img = document.getElementById('ai-generated-img');
-
-  loader.style.display = 'block';
-  box.style.display = 'none';
-
-  const fullPrompt = encodeURIComponent(promptInput + ', ' + style + ', masterpiece, clean, no watermark');
   const seed = Math.floor(Math.random() * 100000);
-  const url = 'https://pollinations.ai' + fullPrompt + '?width=' + ratio[0] + '&height=' + ratio[1] + '&seed=' + seed + '&nologo=true';
+  const url = buildPollinationsUrl(promptInput + ', ' + style + ', masterpiece, clean, no watermark', ratio[0], ratio[1], seed);
 
   img.onload = function() {
     loader.style.display = 'none';
