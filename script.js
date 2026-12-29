@@ -1101,21 +1101,9 @@ function closeModal(event) {
 }
 
 /* =========================================================
-  /* =========================================================
-   /* =========================================================
-  const firebaseConfig = {
-  apiKey: "AIzaSyBMli-HDDnvVuP5H1EdlosTCVRmtAUxmvE",
-  authDomain: "skillsphere-994b5." + "firebaseapp.com",
-  projectId: "skillsphere-994b5",
-  storageBucket: "skillsphere-994b5.firebasestorage.app",
-  messagingSenderId: "696613502563",
-  appId: "1:696613502563:web:4184c78ea6e897f8794256",
-  measurementId: "G-ZX43EBEDM3"
-};
-
-let auth = null;
-let db = null;
-let currentUser = null;
+   7. FACEBOOK-STYLE AUTH, 15-DAY FREE TRIAL & PAYMENT SYSTEM
+   ========================================================= */
+let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
 let deferredInstallPrompt = null;
 
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -1131,70 +1119,6 @@ function installPWAApp() {
     });
   } else {
     alert('📲 অ্যাপ হিসেবে ইনস্টল করতে:\n\n• Android Chrome: উপরে ডানপাশে 3-dot (⋮) মেনুতে ক্লিক করে "Add to Home screen" বা "Install app" চাপুন।\n• iPhone Safari: নিচে Share বাটনে ক্লিক করে "Add to Home Screen" চাপুন।\n• Laptop Chrome/Edge: অ্যাড্রেস বারের ডানপাশে Install আইকনে ক্লিক করুন।');
-  }
-}
-
-function loadScriptAsync(src) {
-  return new Promise(function(resolve, reject) {
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = resolve;
-    s.onerror = reject;
-    document.head.appendChild(s);
-  });
-}
-
-async function bootFirebaseEngine() {
-  try {
-    if (typeof firebase === 'undefined') {
-      const cdnBase = 'https://' + 'gstatic.com' + '/firebasejs/10.12.2/';
-      await loadScriptAsync(cdnBase + 'firebase-app-compat.js');
-      await loadScriptAsync(cdnBase + 'firebase-auth-compat.js');
-      await loadScriptAsync(cdnBase + 'firebase-firestore-compat.js');
-    }
-
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    auth = firebase.auth();
-    db = firebase.firestore();
-
-    auth.onAuthStateChanged(async function(user) {
-      if (user) {
-        const userRef = db.collection('users').doc(user.uid);
-        const docSnap = await userRef.get();
-
-        if (docSnap.exists) {
-          currentUser = docSnap.data();
-        } else {
-          currentUser = {
-            uid: user.uid,
-            name: user.displayName || user.email.split('@')[0],
-            email: user.email,
-            trialStart: Date.now(),
-            isPro: false
-          };
-          await userRef.set(currentUser);
-        }
-
-        document.body.classList.remove('app-locked');
-        const authModal = document.getElementById('auth-modal');
-        if (authModal) authModal.style.display = 'none';
-        updateSaaSNavbarUI();
-
-        if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
-          alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
-          openPaymentModal();
-        }
-      } else {
-        currentUser = null;
-        updateSaaSNavbarUI();
-        document.body.classList.add('app-locked');
-        openAuthModal();
-      }
-    });
-  } catch (err) {
-    alert('Firebase Load Error: ' + err.message);
   }
 }
 
@@ -1215,6 +1139,22 @@ function switchAuthMode(mode) {
   } else {
     signupView.style.display = 'none';
     loginView.style.display = 'block';
+  }
+}
+
+function initSaaSSystem() {
+  updateSaaSNavbarUI();
+  if (!currentUser) {
+    document.body.classList.add('app-locked');
+    switchAuthMode('login');
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) authModal.style.display = 'flex';
+  } else {
+    document.body.classList.remove('app-locked');
+    if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
+      alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
+      openPaymentModal();
+    }
   }
 }
 
@@ -1262,24 +1202,7 @@ function openPaymentModal() {
   if (payModal) payModal.style.display = 'flex';
 }
 
-async function handleGoogleLogin() {
-  if (!auth) await bootFirebaseEngine();
-  if (!auth) return;
-
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    await auth.signInWithPopup(provider);
-  } catch (err) {
-    if (err.code === 'auth/popup-blocked') {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      auth.signInWithRedirect(provider);
-    } else {
-      alert('Google Login Error: ' + err.message);
-    }
-  }
-}
-
-async function handleLoginSubmit() {
+function handleLoginSubmit() {
   const email = document.getElementById('login-email').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
 
@@ -1287,45 +1210,68 @@ async function handleLoginSubmit() {
     alert('দয়া করে আপনার Email এবং Password লিখুন!');
     return;
   }
-  if (!auth) await bootFirebaseEngine();
 
-  try {
-    await auth.signInWithEmailAndPassword(email, pass);
-  } catch (err) {
-    alert('লগইন ব্যর্থ হয়েছে: ' + err.message);
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (!savedUsers[email]) {
+    alert('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি! নিচের "Create New Account" বাটনে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।');
+    return;
   }
+
+  if (savedUsers[email].password && savedUsers[email].password !== pass) {
+    alert('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+    return;
+  }
+
+  currentUser = savedUsers[email];
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  document.body.classList.remove('app-locked');
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('স্বাগতম ' + currentUser.name + '!');
 }
 
-async function handleSignupSubmit() {
+function handleSignupSubmit() {
   const name = document.getElementById('signup-name').value.trim();
   const email = document.getElementById('signup-email').value.trim();
   const pass = document.getElementById('signup-pass').value.trim();
 
-  if (!name || !email || pass.length < 6) {
-    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন!');
+  if (!name || !email || pass.length < 4) {
+    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
     return;
   }
-  if (!auth) await bootFirebaseEngine();
 
-  try {
-    const cred = await auth.createUserWithEmailAndPassword(email, pass);
-    await cred.user.updateProfile({ displayName: name });
-    await db.collection('users').doc(cred.user.uid).set({
-      uid: cred.user.uid,
-      name: name,
-      email: email,
-      trialStart: Date.now(),
-      isPro: false
-    });
-    alert('🎉 অভিনন্দন ' + name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
-  } catch (err) {
-    alert('সাইনআপ এরর: ' + err.message);
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  if (savedUsers[email]) {
+    alert('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে! অনুগ্রহ করে Log In করুন।');
+    switchAuthMode('login');
+    return;
   }
+
+  currentUser = {
+    name: name,
+    email: email,
+    password: pass,
+    trialStart: Date.now(),
+    isPro: false
+  };
+
+  savedUsers[email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+
+  document.body.classList.remove('app-locked');
+  document.getElementById('auth-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('🎉 অভিনন্দন ' + currentUser.name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
 }
 
 function logoutUser() {
-  if (confirm('আপনি কি লগআউট করতে চান?') && auth) {
-    auth.signOut();
+  if (confirm('আপনি কি লগআউট করতে চান?')) {
+    currentUser = null;
+    localStorage.removeItem('skillsphere_user');
+    updateSaaSNavbarUI();
+    document.body.classList.add('app-locked');
+    openAuthModal();
   }
 }
 
@@ -1344,7 +1290,7 @@ function checkAndDeductCredit() {
   return true;
 }
 
-async function submitPaymentUpgrade() {
+function submitPaymentUpgrade() {
   const method = document.getElementById('pay-method').value;
   const sender = document.getElementById('pay-sender').value.trim();
   const trxid = document.getElementById('pay-trxid').value.trim();
@@ -1354,28 +1300,25 @@ async function submitPaymentUpgrade() {
     return;
   }
 
-  try {
-    await db.collection('payments').add({
-      uid: currentUser.uid,
-      userName: currentUser.name,
-      email: currentUser.email,
-      method: method,
-      sender: sender,
-      trxid: trxid,
-      amount: '499 BDT',
-      createdAt: new Date().toLocaleString()
-    });
+  const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
+  payments.push({
+    user: currentUser.email,
+    method: method,
+    sender: sender,
+    trxid: trxid,
+    date: new Date().toLocaleString()
+  });
+  localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
 
-    await db.collection('users').doc(currentUser.uid).update({ isPro: true });
-    currentUser.isPro = true;
+  currentUser.isPro = true;
+  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
+  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
+  savedUsers[currentUser.email] = currentUser;
+  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
 
-    document.getElementById('payment-modal').style.display = 'none';
-    updateSaaSNavbarUI();
-    alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') সার্ভারে গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
-  } catch (err) {
-    alert('পেমেন্ট সাবমিট এরর: ' + err.message);
-  }
+  document.getElementById('payment-modal').style.display = 'none';
+  updateSaaSNavbarUI();
+  alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
 }
 
-bootFirebaseEngine();
-
+window.addEventListener('DOMContentLoaded', initSaaSSystem);
