@@ -334,13 +334,17 @@
       </div>
     </section>
 
-    <!-- Section 5: Free AI Image Creator -->
+    <!-- Section 5: Free AI Image Creator (Text + Reference Photo) -->
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
-        <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন—সাথে সাথে হাই-রেজোলিউশন এআই ছবি তৈরি হয়ে যাবে।</p>
+        <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন অথবা নিজের ছবি আপলোড করে এআই-কে রূপান্তর করতে বলুন—সাথে সাথে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হয়ে যাবে।</p>
         <div class="input-group">
-          <input type="text" id="image-prompt-input" placeholder='ছবির বর্ণনা লিখুন (যেমন: "পাহাড়ের ওপর দিয়ে পাখি উড়ছে" বা "Futuristic laptop workspace")'>
+          <input type="text" id="image-prompt-input" placeholder='কী ছবি বানাতে চান লিখুন (যেমন: "Make my photo 3D cartoon" বা "A futuristic city")'>
+          <label class="control-btn" style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+            📷 <span id="ref-img-label">Optional: Upload Reference Photo</span>
+            <input type="file" id="ref-image-upload" accept="image/*" style="display: none;" onchange="handleRefImageSelect(event)">
+          </label>
           <select id="img-style" class="format-select">
             <option value="photorealistic, 8k, detailed">📸 Realistic Photo</option>
             <option value="3d pixar render, vibrant">🧸 3D Animation</option>
