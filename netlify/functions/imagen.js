@@ -1,88 +1,49 @@
 exports.handler = async function (event) {
-  if (event.httpMethod !== "POST") {
-    return { statusCode: 405, body: "Method Not Allowed" };
+  if (event.httpMethod !== 'POST') {
+    return { statusCode: 405, body: 'Method Not Allowed' };
   }
 
   try {
-    const { prompt, aspectRatio, referenceImageBase64 } = JSON.parse(event.body);
-    const apiKey = process.env.GEMINI_API_KEY;
+    const { prompt, aspectRatio } = JSON.parse(event.body || '{}');
+    const hfKey = process.env.HF_API_KEY;
 
-    if (!apiKey) {
-      return {
-        statusCode: 500,
-        body: JSON.stringify({ error: "GEMINI_API_KEY is missing in Netlify." })
-      };
+    if (!hfKey) {
+      return { statusCode: 500, body: JSON.stringify({ error: 'HF_API_KEY missing' }) };
     }
 
-    // যদি ইউজার রেফারেন্স ছবি আপলোড করে (Image-to-Image)
-    if (referenceImageBase64) {
-      const base64Data = referenceImageBase64.split(",")[1];
-      const mimeType = referenceImageBase64.split(";")[0].split(":")[1] || "image/jpeg";
+    let width = 768, height = 768;
+    if (aspectRatio === '16:9') { width = 1024; height = 576; }
+    if (aspectRatio === '9:16') { width = 576; height = 1024; }
 
-      const geminiImgUrl = ["https://", "googleapis.com", "/v1beta/models/gemini-2.5-flash-image:generateContent?key="].join("") + apiKey;
-      const res = await fetch(geminiImgUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+    const response = await fetch(
+      'https://huggingface.co',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${hfKey}`,
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({
-          contents: [{
-            parts: [
-              { text: "Transform or edit this image based on the user's instruction: " + prompt },
-              { inline_data: { mime_type: mimeType, data: base64Data } }
-            ]
-          }]
-        })
-      });
-
-      const data = await res.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      const imgPart = parts.find(p => p.inlineData || p.inline_data);
-
-      if (imgPart) {
-        const b64 = imgPart.inlineData ? imgPart.inlineData.data : imgPart.inline_data.data;
-        const mType = imgPart.inlineData ? imgPart.inlineData.mimeType : imgPart.inline_data.mime_type;
-        return {
-          statusCode: 200,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageUrl: `data:${mType};base64,${b64}` })
-        };
+          inputs: `${prompt}, cinematic lighting, ultra detailed, high quality, no text watermark`,
+          parameters: { width, height },
+        }),
       }
+    );
+
+    if (!response.ok) {
+      const errText = await response.text();
+      return { statusCode: response.status, body: JSON.stringify({ error: errText }) };
     }
 
-    // সাধারণ টেক্সট প্রম্পট থেকে ছবি তৈরি (Text-to-Image)
-    const imagenUrl = ["https://", "googleapis.com", "/v1beta/models/imagen-3.0-generate-002:predict?key="].join("") + apiKey;
-    const response = await fetch(imagenUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        instances: [{ prompt: prompt }],
-        parameters: {
-          sampleCount: 1,
-          aspectRatio: aspectRatio || "1:1"
-        }
-      })
-    });
+    const arrayBuffer = await response.arrayBuffer();
+    const base64Image = Buffer.from(arrayBuffer).toString('base64');
 
-    const data = await response.json();
-
-    if (data.predictions && data.predictions[0] && data.predictions[0].bytesBase64Encoded) {
-      const base64Img = "data:image/jpeg;base64," + data.predictions[0].bytesBase64Encoded;
-      return {
-        statusCode: 200,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl: base64Img })
-      };
-    } else {
-      return {
-        statusCode: 400,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ error: data.error ? data.error.message : "Could not generate image." })
-      };
-    }
-  } catch (error) {
     return {
-      statusCode: 500,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ error: error.message })
+      statusCode: 200,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageUrl: `data:image/jpeg;base64,${base64Image}` }),
     };
+  } catch (error) {
+    return { statusCode: 500, body: JSON.stringify({ error: error.message }) };
   }
 };
