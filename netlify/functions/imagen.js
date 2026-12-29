@@ -4,16 +4,12 @@ exports.handler = async function (event) {
   }
 
   try {
-    const { prompt, aspectRatio } = JSON.parse(event.body || '{}');
+    const { prompt } = JSON.parse(event.body || '{}');
     const hfKey = process.env.HF_API_KEY;
 
     if (!hfKey) {
       return { statusCode: 500, body: JSON.stringify({ error: 'HF_API_KEY missing' }) };
     }
-
-    let width = 768, height = 768;
-    if (aspectRatio === '16:9') { width = 1024; height = 576; }
-    if (aspectRatio === '9:16') { width = 576; height = 1024; }
 
     const response = await fetch(
       'https://huggingface.co',
@@ -25,7 +21,6 @@ exports.handler = async function (event) {
         },
         body: JSON.stringify({
           inputs: `${prompt}, cinematic lighting, ultra detailed, high quality, no text watermark`,
-          parameters: { width, height },
         }),
       }
     );
