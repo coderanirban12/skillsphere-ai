@@ -1089,12 +1089,39 @@ function closeModal(event) {
   }
 }
 /* =========================================================
-   7. SAAS USER AUTHENTICATION & BKASH/NAGAD PAYMENT SYSTEM
+/* =========================================================
+   7. AUTO-POPUP LOGIN, PWA APP INSTALL & BKASH PAYMENT SYSTEM
    ========================================================= */
 let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
+let deferredInstallPrompt = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+function installPWAApp() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(function() {
+      deferredInstallPrompt = null;
+    });
+  } else {
+    alert('📲 অ্যাপ হিসেবে ইনস্টল করতে:\n\n• Android Chrome: উপরে ডানপাশে 3-dot (⋮) মেনুতে ক্লিক করে "Add to Home screen" বা "Install app" চাপুন।\n• iPhone Safari: নিচে Share বাটনে ক্লিক করে "Add to Home Screen" চাপুন।\n• Laptop Chrome/Edge: অ্যাড্রেস বারের ডানপাশে Install আইকনে ক্লিক করুন।');
+  }
+}
 
 function initSaaSSystem() {
   updateSaaSNavbarUI();
+  const guestSkipped = sessionStorage.getItem('skillsphere_guest_skipped');
+  if (!currentUser && !guestSkipped) {
+    document.getElementById('auth-modal').style.display = 'flex';
+  }
+}
+
+function continueAsGuest() {
+  sessionStorage.setItem('skillsphere_guest_skipped', 'true');
+  document.getElementById('auth-modal').style.display = 'none';
 }
 
 function updateSaaSNavbarUI() {
@@ -1172,13 +1199,14 @@ function logoutUser() {
   if (confirm('আপনি কি লগআউট করতে চান?')) {
     currentUser = null;
     localStorage.removeItem('skillsphere_user');
+    sessionStorage.removeItem('skillsphere_guest_skipped');
     updateSaaSNavbarUI();
+    openAuthModal();
   }
 }
 
 function checkAndDeductCredit() {
   if (!currentUser) {
-    // গেস্ট ইউজারদের জন্য ব্রাউজারে ফ্রি ট্রায়াল ট্র্যাকিং
     let guestUses = parseInt(localStorage.getItem('skillsphere_guest_uses') || '0', 10);
     if (guestUses >= 3) {
       alert('আপনার ফ্রি গেস্ট লিমিট শেষ! আরও ৫টি ফ্রি ক্রেডিট পেতে এখনই Login / Sign Up করুন।');
@@ -1216,7 +1244,6 @@ function submitPaymentUpgrade() {
     return;
   }
 
-  // পেমেন্ট রেকর্ড সেভ করা (অ্যাডমিন ভেরিফিকেশনের জন্য)
   const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
   payments.push({
     user: currentUser.email,
@@ -1227,7 +1254,6 @@ function submitPaymentUpgrade() {
   });
   localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
 
-  // ইউজারকে Pro স্ট্যাটাস দেওয়া
   currentUser.isPro = true;
   localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
   const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
