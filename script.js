@@ -151,7 +151,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (ORDERED)
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -229,28 +229,24 @@ async function askSmartMentor() {
   }
 
   outputCard.innerHTML = '';
-  steps.forEach(function(step, i) {
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9', null);
     const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
     outputCard.innerHTML +=
       '<div class="mentor-step-card">' +
         '<div class="mentor-step-text">' +
           '<h3>' + step.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img id="mentor-step-img-' + i + '" src="" alt="Loading visual..." class="mentor-step-img">' +
+        '<img src="' + cleanImgData + '" alt="Step Visual" class="mentor-step-img">' +
       '</div>';
-  });
+  }
 
   loader.style.display = 'none';
   wrapper.style.display = 'block';
-
-  for (let i = 0; i < steps.length; i++) {
-    generateGoogleImagen(steps[i].imgPrompt + ', clean educational illustration', '16:9', null)
-      .then(function(cleanImgData) {
-        const imgTag = document.getElementById('mentor-step-img-' + i);
-        if (imgTag) imgTag.src = cleanImgData;
-      });
-  }
 }
 
 function speakMentorOutput() {
