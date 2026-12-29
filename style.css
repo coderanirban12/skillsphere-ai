@@ -630,4 +630,16 @@ footer {
   .input-group {
     flex-direction: column;
   }
+  .input-group input, .format-select, .primary-btn, .control-btn {
+    width: 100%;
+  }
+  .hero h1 {
+    font-size: 22px;
+  }
+  .navbar {
+    padding: 12px 15px;
+  }
+  .logo {
+    font-size: 18px;
+  }
 }
