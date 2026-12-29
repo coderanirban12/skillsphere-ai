@@ -1,6 +1,7 @@
 let currentLang = 'en';
 let uploadedImage = null;
 let generatedScenes = [];
+let selectedDurationSeconds = 30;
 
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
@@ -22,9 +23,10 @@ function toggleLanguage() {
   if (currentLang === 'bn') {
     langBtn.innerText = '🇺🇸 English';
     document.getElementById('hero-title').innerText = 'এআই দিয়ে যেকোনো স্কিল শিখুন ও কনটেন্ট বানান';
-    document.getElementById('hero-subtitle').innerText = 'এআই মেন্টর, ফ্রি এআই ছবি, ফটো এডিটর এবং এক ক্লিকে শর্টস ভিডিও মেকার—সবার জন্য সম্পূর্ণ ফ্রি।';
+    document.getElementById('hero-subtitle').innerText = 'এআই মেন্টর, অটো সিভি, ওয়াটারমার্ক-মুক্ত এআই ছবি এবং ৫ সেকেন্ড থেকে ৫ মিনিটের ভিডিও মেকার—সবার জন্য ফ্রি।';
     document.getElementById('tab-mentor').innerText = '🧠 এআই স্কিল মেন্টর';
-    document.getElementById('tab-autovid').innerText = '⚡ অটো শর্টস ভিডিও মেকার';
+    document.getElementById('tab-autovid').innerText = '⚡ ভিডিও মেকার (৫সে–৫মি)';
+    document.getElementById('tab-cv').innerText = '📄 অটো সিভি (CV)';
     document.getElementById('tab-img').innerText = '🎨 ফ্রি এআই ছবি তৈরি';
     document.getElementById('tab-edit').innerText = '✂️ ফটো এডিটর';
     document.getElementById('cat1-title').innerText = 'এআই ও প্রোডাক্টিভিটি';
@@ -37,12 +39,15 @@ function toggleLanguage() {
     document.getElementById('cat4-desc').innerText = 'একদম শুরু থেকে প্র্যাকটিক্যাল কোডিং শিখুন';
     document.getElementById('mentor-heading').innerText = 'স্মার্ট ৩-ধাপের এআই মেন্টর (ব্যাখ্যা + উদাহরণ + কুইজ)';
     document.getElementById('ask-btn').innerText = 'শিখুন ✨';
+    document.getElementById('vid-heading').innerText = '⚡ এআই ভিডিও মেকার (৫ সেকেন্ড থেকে ৫ মিনিট)';
+    document.getElementById('cv-heading').innerText = '📄 স্মার্ট অটো সিভি (CV) বিল্ডার';
   } else {
     langBtn.innerText = '🇧🇩 বাংলা';
     document.getElementById('hero-title').innerText = 'Master Any Skill & Create Content with AI';
-    document.getElementById('hero-subtitle').innerText = 'Learn AI, Global English, Coding, generate AI images, edit photos & auto-create Shorts videos—100% free for everyone.';
+    document.getElementById('hero-subtitle').innerText = 'Learn AI, Global English, Coding, build Auto CVs, generate watermark-free AI images & create 5s–5m videos—100% free.';
     document.getElementById('tab-mentor').innerText = '🧠 AI Skill Mentor';
-    document.getElementById('tab-autovid').innerText = '⚡ Auto Shorts Video Maker';
+    document.getElementById('tab-autovid').innerText = '⚡ AI Video Maker (5s–5m)';
+    document.getElementById('tab-cv').innerText = '📄 Auto CV Builder';
     document.getElementById('tab-img').innerText = '🎨 Free AI Image Creator';
     document.getElementById('tab-edit').innerText = '✂️ Photo Editor';
     document.getElementById('cat1-title').innerText = 'AI & Productivity';
@@ -55,6 +60,8 @@ function toggleLanguage() {
     document.getElementById('cat4-desc').innerText = 'Learn programming from scratch practically';
     document.getElementById('mentor-heading').innerText = 'Smart 3-Step AI Mentor (Concept + Example + Quiz)';
     document.getElementById('ask-btn').innerText = 'Teach Me ✨';
+    document.getElementById('vid-heading').innerText = '⚡ AI Video Maker (5 Seconds to 5 Minutes)';
+    document.getElementById('cv-heading').innerText = '📄 Smart Auto CV Builder';
   }
 }
 
@@ -97,7 +104,7 @@ async function askSmartMentor() {
     : "Provide the entire response in clear, simple, international English.";
 
   const systemPrompt = `You are a world-class Global Skill Mentor. ${languageInstruction}
-Teach the user about: "${topic}" using this exact 5-step structure:
+Teach the user about: "${topic}" using this exact 3-step structure:
 ### 1. 💡 Simple Concept
 (Clear explanation in 3-4 lines)
 ### 2. 🌍 Real-World Example
@@ -123,20 +130,32 @@ Teach the user about: "${topic}" using this exact 5-step structure:
   }
 }
 
+// Clean Watermark-Free Pollinations Image URL
 function buildPollinationsUrl(prompt, width, height) {
-  const host = 'image.pollinations.ai';
-  const encoded = encodeURIComponent(prompt);
-  const seed = Math.floor(Math.random() * 99999);
-  return 'https://' + host + '/prompt/' + encoded + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+  const encoded = encodeURIComponent(prompt + ', clean photography, no text, no watermark, no logo');
+  const seed = Math.floor(Math.random() * 999999);
+  return `https://pollinations.ai{encoded}?width=${width}&height=${height}&seed=${seed}&nologo=true&enhance=false`;
 }
 
+// 5 Seconds to 5 Minutes Auto Video Maker
 async function createAutoShorts() {
   const topic = document.getElementById('shorts-topic-input').value.trim();
   const voiceLang = document.getElementById('voice-lang').value;
+  selectedDurationSeconds = parseInt(document.getElementById('video-duration').value, 10);
+
   if (!topic) {
     alert('Please enter a video topic first!');
     return;
   }
+
+  // Scene count scales cleanly with duration (5s -> 1 scene, 5m -> 15 scenes)
+  let sceneCount = 3;
+  if (selectedDurationSeconds === 5) sceneCount = 1;
+  else if (selectedDurationSeconds === 15) sceneCount = 3;
+  else if (selectedDurationSeconds === 30) sceneCount = 4;
+  else if (selectedDurationSeconds === 60) sceneCount = 6;
+  else if (selectedDurationSeconds === 180) sceneCount = 10;
+  else if (selectedDurationSeconds === 300) sceneCount = 15;
 
   const statusBox = document.getElementById('auto-status');
   const statusText = document.getElementById('status-text');
@@ -145,16 +164,17 @@ async function createAutoShorts() {
 
   statusBox.style.display = 'block';
   studio.style.display = 'none';
-  progressFill.style.width = '25%';
-  statusText.innerText = '⏳ Step 1/3: AI is writing 3 viral scenes...';
+  progressFill.style.width = '20%';
+  statusText.innerText = `⏳ Step 1/3: Writing ${sceneCount}-scene script for ${selectedDurationSeconds}s video...`;
 
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
+  const wordsPerScene = selectedDurationSeconds >= 60 ? 22 : 12;
 
   const safePrompt = `Understand the user's topic: "${topic}".
-Write a 60-scene short video script about this topic.
-Write exactly 3 lines. Each line must follow this exact format:
-Spoken subtitle in ${scriptLang} (max 12 words) ||| Generic symbolic English visual scene description for AI background art (cinematic, 4k)
-Do not add numbers, bullets, or extra text. Just 3 lines separated by |||.`;
+Write a ${sceneCount}-scene video script about this topic for a ${selectedDurationSeconds}-second video.
+Write exactly ${sceneCount} lines. Each line must follow this exact format:
+Spoken narration in ${scriptLang} (around ${wordsPerScene} words) ||| Generic symbolic English visual scene description for clean background art (cinematic, 4k, no text)
+Do not add numbers, bullets, or extra text. Just ${sceneCount} lines separated by |||.`;
 
   try {
     const data = await callGeminiAPI(safePrompt);
@@ -165,14 +185,14 @@ Do not add numbers, bullets, or extra text. Just 3 lines separated by |||.`;
     }
 
     const rawText = data.candidates[0].content.parts[0].text.trim();
-    const lines = rawText.split('\n').filter(line => line.includes('|||')).slice(0, 3);
+    const lines = rawText.split('\n').filter(line => line.includes('|||')).slice(0, sceneCount);
 
     if (lines.length === 0) {
       throw new Error('Could not format scenes properly. Please click Generate Video again.');
     }
 
-    progressFill.style.width = '60%';
-    statusText.innerText = '🎨 Step 2/3: AI is painting 3 vertical scenes...';
+    progressFill.style.width = '55%';
+    statusText.innerText = `🎨 Step 2/3: Painting ${lines.length} watermark-free scenes...`;
 
     generatedScenes = [];
     const scenesListDiv = document.getElementById('scenes-list');
@@ -204,7 +224,7 @@ Do not add numbers, bullets, or extra text. Just 3 lines separated by |||.`;
     }
 
     progressFill.style.width = '100%';
-    statusText.innerText = '✅ Step 3/3: Video Ready!';
+    statusText.innerText = `✅ Step 3/3: ${selectedDurationSeconds}s Video Ready!`;
     
     setTimeout(() => {
       statusBox.style.display = 'none';
@@ -227,7 +247,6 @@ function replaceSceneImage(sceneIndex, event) {
     customImg.onload = () => {
       generatedScenes[sceneIndex].img = customImg;
       drawSceneOnCanvas(sceneIndex, 1.0);
-      alert('Scene ' + (sceneIndex + 1) + ' photo updated!');
     };
     customImg.src = e.target.result;
   };
@@ -269,13 +288,13 @@ function drawSceneOnCanvas(sceneIndex, zoomScale) {
   const offsetY = (canvas.height - h) / 2;
   ctx.drawImage(scene.img, offsetX, offsetY, w, h);
 
-  const gradient = ctx.createLinearGradient(0, 550, 0, 960);
+  const gradient = ctx.createLinearGradient(0, 520, 0, 960);
   gradient.addColorStop(0, 'rgba(0,0,0,0)');
   gradient.addColorStop(1, 'rgba(0,0,0,0.88)');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 550, canvas.width, 410);
+  ctx.fillRect(0, 520, canvas.width, 440);
 
-  ctx.font = 'bold 34px sans-serif';
+  ctx.font = 'bold 30px sans-serif';
   ctx.fillStyle = '#facc15';
   ctx.strokeStyle = '#000000';
   ctx.lineWidth = 6;
@@ -296,16 +315,12 @@ function drawSceneOnCanvas(sceneIndex, zoomScale) {
   }
   lines.push(currentLine.trim());
 
-  let startY = 760 - (lines.length * 20);
+  let startY = 740 - (lines.length * 18);
   lines.forEach((line, idx) => {
-    const yPos = startY + (idx * 44);
+    const yPos = startY + (idx * 40);
     ctx.strokeText(line, canvas.width / 2, yPos);
     ctx.fillText(line, canvas.width / 2, yPos);
   });
-
-  ctx.font = 'bold 18px sans-serif';
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.fillText('SkillSphere AI', canvas.width / 2, 50);
 }
 
 function playPreviewWithVoice() {
@@ -322,7 +337,7 @@ function playPreviewWithVoice() {
     let scale = 1.0;
 
     const animInterval = setInterval(() => {
-      scale += 0.002;
+      scale += 0.0015;
       drawSceneOnCanvas(currentScene, scale);
     }, 30);
 
@@ -347,10 +362,11 @@ function exportAutoShortsVideo() {
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
 
-  exportBtn.innerText = '⏺️ Rendering Video (240s)...';
+  exportBtn.innerText = `⏺️ Rendering (${selectedDurationSeconds}s)...`;
   exportBtn.disabled = true;
 
-  const stream = canvas.captureStream(30);
+  const fps = 24;
+  const stream = canvas.captureStream(fps);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
   const chunks = [];
 
@@ -363,7 +379,7 @@ function exportAutoShortsVideo() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'SkillSphere-Auto-Shorts.webm';
+    a.download = `SkillSphere-Video-${selectedDurationSeconds}s.webm`;
     a.click();
     exportBtn.innerText = '⬇️ Download Video';
     exportBtn.disabled = false;
@@ -372,12 +388,13 @@ function exportAutoShortsVideo() {
   recorder.start();
 
   let frame = 0;
-  const totalFrames = generatedScenes.length * 90;
+  const totalFrames = selectedDurationSeconds * fps;
+  const framesPerScene = Math.max(1, Math.floor(totalFrames / generatedScenes.length));
 
   const renderLoop = setInterval(() => {
-    const sceneIdx = Math.min(generatedScenes.length - 1, Math.floor(frame / 90));
-    const localFrame = frame % 90;
-    const zoom = 1.0 + (localFrame * 0.0015);
+    const sceneIdx = Math.min(generatedScenes.length - 1, Math.floor(frame / framesPerScene));
+    const localFrame = frame % framesPerScene;
+    const zoom = 1.0 + (localFrame * 0.0008);
 
     drawSceneOnCanvas(sceneIdx, zoom);
     frame++;
@@ -386,9 +403,74 @@ function exportAutoShortsVideo() {
       clearInterval(renderLoop);
       recorder.stop();
     }
-  }, 1000 / 30);
+  }, 1000 / fps);
 }
 
+// Auto CV Generator
+async function generateAutoCV() {
+  const name = document.getElementById('cv-name').value.trim();
+  const role = document.getElementById('cv-role').value.trim();
+  const contact = document.getElementById('cv-contact').value.trim();
+  const education = document.getElementById('cv-education').value.trim();
+  const skills = document.getElementById('cv-skills').value.trim();
+  const experience = document.getElementById('cv-experience').value.trim();
+
+  if (!name || !role) {
+    alert('Please enter at least your Full Name and Target Job Title!');
+    return;
+  }
+
+  const loader = document.getElementById('cv-loader');
+  const wrapper = document.getElementById('cv-result-wrapper');
+  const paper = document.getElementById('cv-preview-paper');
+
+  loader.style.display = 'block';
+  wrapper.style.display = 'none';
+
+  const cvPrompt = `Create a clean, modern, ATS-friendly professional CV in English for:
+Name: ${name}
+Target Role: ${role}
+Contact: ${contact || 'Available upon request'}
+Education: ${education || 'Relevant Academic Background'}
+Skills: ${skills || 'Communication, Problem Solving, Digital Tools'}
+Projects & Experience: ${experience || 'Academic & Practical Projects'}
+
+Format strictly with clean HTML tags:
+- Use <h2> for the candidate's full name and a <p> below it for target role & contact details.
+- Use <h3> for section headings: Professional Summary, Core Skills, Projects & Experience, Education.
+- Write a strong 3-line Professional Summary tailored to the role.
+- Use <ul> and <li> for clean bullet points.
+- Do not include markdown backticks or extra commentary, only clean HTML.`;
+
+  try {
+    const data = await callGeminiAPI(cvPrompt);
+    loader.style.display = 'none';
+
+    if (data && data.candidates && data.candidates[0]) {
+      let htmlOutput = data.candidates[0].content.parts[0].text.trim();
+      htmlOutput = htmlOutput.replace(/```html|```/g, '');
+      paper.innerHTML = htmlOutput;
+      wrapper.style.display = 'block';
+    } else {
+      alert('Could not generate CV. Please try again.');
+    }
+  } catch (error) {
+    loader.style.display = 'none';
+    alert('Error generating CV: ' + error.message);
+  }
+}
+
+function printOrSaveCV() {
+  window.print();
+}
+
+function copyCVText() {
+  const text = document.getElementById('cv-preview-paper').innerText;
+  navigator.clipboard.writeText(text);
+  alert('CV copied to clipboard!');
+}
+
+// Clean Watermark-Free Image Generator & Direct Blob Download
 function generateFreeImage() {
   const promptText = document.getElementById('image-prompt-input').value.trim();
   if (!promptText) {
@@ -403,7 +485,7 @@ function generateFreeImage() {
   imgLoader.style.display = 'block';
   previewBox.style.display = 'none';
 
-  const imageUrl = buildPollinationsUrl(promptText, 800, 500);
+  const imageUrl = buildPollinationsUrl(promptText, 1024, 1024);
 
   imgElement.onload = () => {
     imgLoader.style.display = 'none';
@@ -418,15 +500,27 @@ function generateFreeImage() {
   imgElement.src = imageUrl;
 }
 
-function downloadGeneratedImage() {
+async function downloadGeneratedImage() {
   const img = document.getElementById('ai-generated-img');
-  const link = document.createElement('a');
-  link.href = img.src;
-  link.target = '_blank';
-  link.download = 'SkillSphere-AI-Art.png';
-  link.click();
+  try {
+    const response = await fetch(img.src);
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'SkillSphere-Clean-Art.png';
+    link.click();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    const link = document.createElement('a');
+    link.href = img.src;
+    link.target = '_blank';
+    link.download = 'SkillSphere-Clean-Art.png';
+    link.click();
+  }
 }
 
+// Photo Editor
 function loadImageToEditor(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -496,19 +590,19 @@ function showInfo(type) {
     title.innerText = '👨‍💻 Founder & Lead Developer';
     body.innerHTML = `
       <p><strong>Name:</strong> Anirban Mallick</p>
-      <p><strong>Background:</strong></p>
+      <p><strong>Background:</strong> Computer Science and Engineering (CSE)</p>
       <p style="margin-top: 10px;"><strong>Mission:</strong> To make AI education, content creation, and productivity tools 100% free and accessible to learners and creators worldwide.</p>
     `;
   } else if (type === 'about') {
     title.innerText = '🌐 About SkillSphere AI';
     body.innerHTML = `
       <p><strong>SkillSphere AI</strong> is an all-in-one global learning and content creation platform founded by <strong>Anirban Mallick</strong>.</p>
-      <p style="margin-top: 10px;">It combines a 3-step AI Skill Mentor, an automated Shorts/Reels video creator, a free AI image generator, and a browser-based photo editor—all in one place.</p>
+      <p style="margin-top: 10px;">It combines a 3-step AI Skill Mentor, a 5-second to 5-minute AI video creator, an Auto CV Builder, a watermark-free AI image generator, and a browser-based photo editor.</p>
     `;
   } else if (type === 'privacy') {
     title.innerText = '🔒 Privacy Policy';
     body.innerHTML = `
-      <p>Your privacy is our top priority. All photos and videos you process on <strong>SkillSphere AI</strong> remain 100% locally inside your own browser and are never stored on any external server.</p>
+      <p>Your privacy is our top priority. All photos, CVs, and videos you process on <strong>SkillSphere AI</strong> remain locally inside your browser and are never stored on external servers.</p>
     `;
   } else if (type === 'contact') {
     title.innerText = '📩 Contact Us';
