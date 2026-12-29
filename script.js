@@ -69,34 +69,50 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   UNLIMITED REAL PHOTO FETCHER (NO RATE LIMITS!)
+   GOOGLE IMAGEN 3 GENERATOR + CLEAN WATERMARK-FREE FALLBACK
    ========================================================= */
-async function fetchUnlimitedPhotoUrl(query, index) {
-  const cleanQuery = (query || 'technology education').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+async function generateGoogleImagen(promptText, aspectRatio) {
   try {
-    const api = 'https://wikimedia.org' +
-      encodeURIComponent(cleanQuery + ' filetype:bitmap') +
-      '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=800&format=json&origin=*';
-    const res = await fetch(api);
-    const data = await res.json();
-    if (data && data.query && data.query.pages) {
-      const pages = Object.values(data.query.pages);
-      const validPages = pages.filter(function(p) {
-        return p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
-      });
-      if (validPages.length > 0) {
-        const picked = validPages[index % validPages.length];
-        return picked.imageinfo[0].thumburl || picked.imageinfo[0].url;
-      }
+    const response = await fetch('/.netlify/functions/imagen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: promptText, aspectRatio: aspectRatio || '1:1' })
+    });
+    const data = await response.json();
+    if (data && data.imageUrl) {
+      return data.imageUrl;
     }
   } catch (e) {}
-  return 'https://picsum.photos' + encodeURIComponent(cleanQuery + index) + '/800/500';
+
+  // Backup: Fetch & crop bottom 28px so NO watermark ever appears
+  return await fetchCroppedCleanImage(promptText, aspectRatio);
 }
 
-function getPollinationsSingleUrl(promptText, width, height, seed) {
-  const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
-  const cleanPrompt = (promptText || 'modern digital art').substring(0, 110);
-  return domain + encodeURIComponent(cleanPrompt) + '?width=' + width + '&height=' + height + '&seed=' + seed + '&nologo=true';
+function fetchCroppedCleanImage(promptText, aspectRatio) {
+  return new Promise(function(resolve) {
+    let w = 800, h = 800;
+    if (aspectRatio === '16:9') { w = 960; h = 540; }
+    if (aspectRatio === '9:16') { w = 540; h = 960; }
+
+    const seed = Math.floor(Math.random() * 99999);
+    const domain = ['https://', 'image.pollinations.ai', '/prompt/'].join('');
+    const url = domain + encodeURIComponent(promptText + ', ultra detailed, high quality') + '?width=' + w + '&height=' + (h + 36) + '&seed=' + seed + '&nologo=true';
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = function() {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+      resolve(c.toDataURL('image/jpeg', 0.92));
+    };
+    img.onerror = function() {
+      resolve('https://picsum.photos' + seed + '/' + w + '/' + h);
+    };
+    img.src = url;
+  });
 }
 
 async function callGeminiAPI(promptText) {
@@ -124,7 +140,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (UNLIMITED IMAGES)
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
    ========================================================= */
 async function askSmartMentor() {
   const inputEl = document.getElementById('topic-input');
@@ -152,13 +168,13 @@ async function askSmartMentor() {
     'Format your answer strictly using these exact separators:\n' +
     'STEP1_TITLE: Step 1: 💡 Simple Concept (মূল ধারণা)\n' +
     'STEP1_TEXT: [Write clear concept here]\n' +
-    'STEP1_IMG: [2 English keywords for real photo search]\n' +
+    'STEP1_IMG: [3 English words for clean visual illustration]\n' +
     'STEP2_TITLE: Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)\n' +
     'STEP2_TEXT: [Write practical example here]\n' +
-    'STEP2_IMG: [2 English keywords for real photo search]\n' +
+    'STEP2_IMG: [3 English words for clean visual illustration]\n' +
     'STEP3_TITLE: Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)\n' +
     'STEP3_TEXT: [Write 1 MCQ question and the correct answer here]\n' +
-    'STEP3_IMG: [2 English keywords for real photo search]';
+    'STEP3_IMG: [3 English words for clean visual illustration]';
 
   let steps = [];
   const data = await callGeminiAPI(systemPrompt);
@@ -183,18 +199,18 @@ async function askSmartMentor() {
     steps = [
       {
         title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
-        text: '<strong>English:</strong> ' + topic + ' is an essential skill that helps you work smarter, solve real problems, and build strong career opportunities.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
-        imgPrompt: 'computer technology workspace'
+        text: '<strong>English:</strong> ' + topic + ' is an essential modern skill that helps you work smarter and solve real-world problems efficiently.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
+        imgPrompt: topic + ' modern concept illustration'
       },
       {
         title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
         text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
-        imgPrompt: 'office team collaboration laptop'
+        imgPrompt: topic + ' practical workflow example'
       },
       {
         title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
         text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
-        imgPrompt: 'education library books study'
+        imgPrompt: 'learning success trophy education'
       }
     ];
   }
@@ -203,7 +219,7 @@ async function askSmartMentor() {
 
   for (let i = 0; i < steps.length; i++) {
     const step = steps[i];
-    const imgUrl = await fetchUnlimitedPhotoUrl(step.imgPrompt, i);
+    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9');
     const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
     outputCard.innerHTML +=
@@ -212,7 +228,7 @@ async function askSmartMentor() {
           '<h3>' + step.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + imgUrl + '" alt="Step Visual" class="mentor-step-img" onerror="this.src=\'https://picsum.photos' + i + '\'">' +
+        '<img src="' + cleanImgData + '" alt="Step Visual" class="mentor-step-img">' +
       '</div>';
   }
 
@@ -236,39 +252,17 @@ function copyMentorOutput() {
 }
 
 /* =========================================================
-   2. AI VIDEO GENERATOR (UNLIMITED SLIDESHOW + AUTO PLAY)
+   2. AI VIDEO GENERATOR (GOOGLE IMAGEN + AUTO SLIDESHOW)
    ========================================================= */
-async function loadScenePhotoElement(keywords, sceneIndex, w, h) {
-  const photoUrl = await fetchUnlimitedPhotoUrl(keywords, sceneIndex);
+async function loadGoogleSceneImage(keywords, sceneIndex, w, h) {
+  const ratio = w > h ? '16:9' : '9:16';
+  const imgDataUrl = await generateGoogleImagen(keywords + ', cinematic scene, high quality', ratio);
+
   return new Promise(function(resolve) {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
-    let finished = false;
-
-    const timer = setTimeout(function() {
-      if (!finished) {
-        finished = true;
-        resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
-      }
-    }, 6000);
-
-    img.onload = function() {
-      if (!finished) {
-        finished = true;
-        clearTimeout(timer);
-        resolve(img);
-      }
-    };
-
-    img.onerror = function() {
-      if (!finished) {
-        finished = true;
-        clearTimeout(timer);
-        resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h));
-      }
-    };
-
-    img.src = photoUrl;
+    img.onload = function() { resolve(img); };
+    img.onerror = function() { resolve(createIllustratedSceneCanvas(keywords, sceneIndex, w, h)); };
+    img.src = imgDataUrl;
   });
 }
 
@@ -387,7 +381,7 @@ async function createAutoShorts() {
   setupVideoCanvasDimensions();
   const canvas = document.getElementById('shorts-canvas');
 
-  let sceneCount = 4;
+  let sceneCount = 3;
   if (selectedDurationSeconds === 5) sceneCount = 2;
   else if (selectedDurationSeconds === 15) sceneCount = 3;
   else if (selectedDurationSeconds === 30) sceneCount = 4;
@@ -406,7 +400,7 @@ async function createAutoShorts() {
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
   const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
     'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| 2 simple English photo search keywords\n' +
+    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| English visual image prompt\n' +
     'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
 
   let lines = [];
@@ -419,15 +413,15 @@ async function createAutoShorts() {
   if (lines.length === 0) {
     const isBn = voiceLang === 'bn-BD';
     lines = [
-      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky landscape',
-      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology computer',
-      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| books education study',
-      (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching this guide') + ' ||| sunrise mountain'
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| ' + topic + ' intro scene',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| ' + topic + ' detailed view',
+      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| ' + topic + ' inspiring future',
+      (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching') + ' ||| ' + topic + ' summary'
     ].slice(0, sceneCount);
   }
 
   progressFill.style.width = '60%';
-  statusText.innerText = '🎨 Step 2/3: Loading ' + lines.length + ' unlimited real photos...';
+  statusText.innerText = '🎨 Step 2/3: Generating ' + lines.length + ' clean Google AI visuals...';
 
   generatedScenes = [];
   const clipSec = Math.max(3, Math.round(selectedDurationSeconds / lines.length));
@@ -435,8 +429,8 @@ async function createAutoShorts() {
   for (let i = 0; i < lines.length; i++) {
     const parts = lines[i].split('|||');
     const subtitle = parts[0].trim();
-    const keywords = parts[1] ? parts[1].trim() : 'nature technology';
-    const mediaObj = await loadScenePhotoElement(keywords, i, canvas.width, canvas.height);
+    const keywords = parts[1] ? parts[1].trim() : topic;
+    const mediaObj = await loadGoogleSceneImage(keywords, i, canvas.width, canvas.height);
 
     generatedScenes.push({
       type: 'image',
@@ -449,7 +443,7 @@ async function createAutoShorts() {
 
   renderScenesTimelineUI();
   progressFill.style.width = '100%';
-  statusText.innerText = '✅ Step 3/3: Slideshow Video Ready! Playing now...';
+  statusText.innerText = '✅ Step 3/3: Video Ready! Playing now...';
   
   setTimeout(function() {
     statusBox.style.display = 'none';
@@ -997,58 +991,47 @@ function copyCVText() {
 }
 
 /* =========================================================
-   5. FREE AI IMAGE CREATOR (AI ART + UNLIMITED FALLBACK)
+   5. FREE AI IMAGE CREATOR (WATERMARK-FREE GOOGLE IMAGEN)
    ========================================================= */
-function generateFreeImage() {
+async function generateFreeImage() {
   const promptInput = document.getElementById('image-prompt-input').value.trim();
   const style = document.getElementById('img-style').value;
-  const ratio = document.getElementById('img-ratio').value.split('x');
+  const ratioVal = document.getElementById('img-ratio').value;
 
   if (!promptInput) {
     alert('দয়া করে ছবির বর্ণনা (Prompt) লিখুন!');
     return;
   }
 
+  let aspectRatio = '1:1';
+  if (ratioVal === '1280x720') aspectRatio = '16:9';
+  if (ratioVal === '720x1280') aspectRatio = '9:16';
+
   const loader = document.getElementById('img-loader');
   const box = document.getElementById('generated-image-box');
   const img = document.getElementById('ai-generated-img');
 
-  loader.innerText = '🎨 এআই ছবি তৈরি হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন...';
+  loader.innerText = '🎨 Google AI দিয়ে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হচ্ছে...';
   loader.style.display = 'block';
   box.style.display = 'none';
 
-  const seed = Math.floor(Math.random() * 100000);
-  const url = getPollinationsSingleUrl(promptInput + ', ' + style + ', high quality', ratio[0], ratio[1], seed);
+  const cleanImageUrl = await generateGoogleImagen(promptInput + ', ' + style + ', masterpiece, clean', aspectRatio);
 
   img.onload = function() {
     loader.style.display = 'none';
     box.style.display = 'block';
   };
 
-  img.onerror = async function() {
-    const fallbackUrl = await fetchUnlimitedPhotoUrl(promptInput, seed);
-    img.src = fallbackUrl;
-    loader.style.display = 'none';
-    box.style.display = 'block';
-  };
-
-  img.src = url;
+  img.src = cleanImageUrl;
 }
 
-async function downloadGeneratedImage() {
+function downloadGeneratedImage() {
   const img = document.getElementById('ai-generated-img');
   if (!img.src) return;
-  try {
-    const response = await fetch(img.src);
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'SkillSphere-AI-Art.jpg';
-    a.click();
-  } catch (e) {
-    window.open(img.src, '_blank');
-  }
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'SkillSphere-Clean-AI-Art.jpg';
+  a.click();
 }
 
 /* =========================================================
