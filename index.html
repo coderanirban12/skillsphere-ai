@@ -20,7 +20,7 @@
   <!-- Hero Section -->
   <header class="hero">
     <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
-    <p id="hero-subtitle">Create 5s–5m AI & custom clip videos, edit photos like a pro, build CVs with photo & generate watermark-free AI art—100% free.</p>
+    <p id="hero-subtitle">Create 5s–5m AI & custom clip videos with AI or your own voice, edit photos like a pro, build CVs & generate watermark-free AI art—100% free.</p>
   </header>
 
   <!-- Main Workspace -->
@@ -81,39 +81,39 @@
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="vid-heading">🎬 AI & Custom Video Maker (5 Seconds – 5 Minutes)</h2>
-        <p class="sub-note" id="vid-subnote">Generate AI scenes from a prompt OR upload your own phone video clips & photos to merge with AI voiceover and subtitles!</p>
+        <p class="sub-note" id="vid-subnote">5s–1m auto-sets 9:16 Shorts size; 3m–5m auto-sets 16:9 YouTube size. Use AI voice or record your own voice!</p>
         
         <div class="input-group">
-          <input type="text" id="shorts-topic-input" placeholder="Describe your video topic (e.g. Motivational morning routine, Tech facts...)">
-          <select id="video-aspect" class="format-select">
-            <option value="9:16">📱 9:16 (Reels / Shorts / TikTok)</option>
-            <option value="16:9">🖥️ 16:9 (YouTube / Facebook)</option>
+          <input type="text" id="shorts-topic-input" placeholder="Describe your video topic (e.g. Birds flying in the sky, Tech facts...)">
+          <select id="video-duration" class="format-select" onchange="autoAdjustRatioByDuration()">
+            <option value="5">⏱️ 5 Seconds (9:16 Shorts)</option>
+            <option value="15">⏱️ 15 Seconds (9:16 Reels)</option>
+            <option value="30" selected>⏱️ 30 Seconds (9:16 Shorts)</option>
+            <option value="60">⏱️ 1 Minute (9:16 Shorts)</option>
+            <option value="180">⏱️ 3 Minutes (16:9 YouTube)</option>
+            <option value="300">⏱️ 5 Minutes (16:9 YouTube)</option>
           </select>
-          <select id="video-duration" class="format-select">
-            <option value="5">⏱️ 5 Seconds</option>
-            <option value="15">⏱️ 15 Seconds</option>
-            <option value="30" selected>⏱️ 30 Seconds</option>
-            <option value="60">⏱️ 1 Minute</option>
-            <option value="180">⏱️ 3 Minutes</option>
-            <option value="300">⏱️ 5 Minutes</option>
+          <select id="video-aspect" class="format-select">
+            <option value="9:16" selected>📱 9:16 (Reels / Shorts)</option>
+            <option value="16:9">🖥️ 16:9 (YouTube Landscape)</option>
           </select>
           <select id="voice-lang" class="format-select">
-            <option value="en-US">🎙️ English Voice</option>
-            <option value="bn-BD">🎙️ বাংলা ভয়েস (Bangla)</option>
+            <option value="en-US">🎙️ AI English Voice</option>
+            <option value="bn-BD">🎙️ AI বাংলা ভয়েস</option>
           </select>
           <button class="primary-btn" onclick="createAutoShorts()">✨ Create AI Video</button>
         </div>
 
-        <!-- Upload Own Video Clips / Photos Directly -->
+        <!-- Upload Own Video Clips & Record Own Voice Bar -->
         <div class="custom-clip-bar">
-          <div>
-            <strong>📹 Have your own phone clips?</strong>
-            <span style="font-size: 13px; color: var(--text-secondary);">Upload multiple videos or photos to make your own custom video:</span>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <label class="download-btn" style="cursor: pointer; display: inline-block;">
+              📂 Upload Phone Videos / Photos
+              <input type="file" id="user-media-upload" accept="video/*,image/*" multiple style="display: none;" onchange="handleUserMediaUpload(event)">
+            </label>
+            <button id="record-voice-btn" class="control-btn" onclick="toggleVoiceRecording()">🎤 Record My Own Voice</button>
+            <span id="voice-record-status" style="font-size: 13px; font-weight: 600; color: var(--accent);"></span>
           </div>
-          <label class="download-btn" style="cursor: pointer; display: inline-block;">
-            📂 Upload Phone Videos / Photos
-            <input type="file" id="user-media-upload" accept="video/*,image/*" multiple style="display: none;" onchange="handleUserMediaUpload(event)">
-          </label>
         </div>
 
         <div id="auto-status" class="status-box" style="display: none;">
@@ -127,7 +127,10 @@
           <div class="phone-preview-container">
             <canvas id="shorts-canvas" width="540" height="960"></canvas>
             <div class="studio-actions">
-              <button class="primary-btn" onclick="playPreviewWithVoice()">▶️ Play Video + AI Voice</button>
+              <div style="display: flex; gap: 8px;">
+                <button id="play-pause-btn" class="primary-btn" style="flex: 1;" onclick="togglePlayPauseVideo()">▶️ Play</button>
+                <button class="control-btn" onclick="stopVideoPlayback()">⏹️ Stop</button>
+              </div>
               <button id="export-shorts-btn" class="download-btn" onclick="exportAutoShortsVideo()">⬇️ Export & Download Video</button>
             </div>
           </div>
@@ -236,9 +239,9 @@
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="img-heading">🎨 Free AI Image Generator (Watermark-Free)</h2>
-        <p class="sub-note">Choose art style & aspect ratio—clean high-resolution images with zero AI watermarks.</p>
+        <p class="sub-note">Type in English or Bangla—AI automatically translates & paints clean watermark-free images.</p>
         <div class="input-group">
-          <input type="text" id="image-prompt-input" placeholder='Describe your image (e.g. "Cyberpunk Dhaka city at night with neon lights")'>
+          <input type="text" id="image-prompt-input" placeholder='Describe your image (e.g. "Birds flying over green mountains at sunset")'>
           <select id="img-style" class="format-select">
             <option value="photorealistic, ultra detailed, 8k">📸 Realistic Photo</option>
             <option value="3d pixar disney render style, vibrant">🧸 3D Animation</option>
