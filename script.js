@@ -70,7 +70,7 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN + UNLIMITED WATERMARK-FREE FALLBACK
+   GOOGLE IMAGEN + SMART KEYWORD TRANSLATOR PHOTO FALLBACK
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
@@ -89,7 +89,15 @@ async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
     }
   } catch (e) {}
 
-  return await fetchUnlimitedRealPhoto(promptText, aspectRatio);
+  let exactKeyword = promptText.split(',')[0].trim();
+  try {
+    const kwRes = await callGeminiAPI('Extract ONLY 2 simple English search keywords for finding a real photo of: "' + exactKeyword + '". Return ONLY the 2 words, nothing else.');
+    if (kwRes && kwRes.candidates && kwRes.candidates[0]) {
+      exactKeyword = kwRes.candidates[0].content.parts[0].text.replace(/[^a-zA-Z\s]/g, '').trim();
+    }
+  } catch (err) {}
+
+  return await fetchUnlimitedRealPhoto(exactKeyword, aspectRatio);
 }
 
 async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
@@ -97,11 +105,17 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
   if (aspectRatio === '16:9') { w = 960; h = 540; }
   if (aspectRatio === '9:16') { w = 540; h = 960; }
 
-  const cleanQuery = (promptText || 'technology education').replace(/[^a-zA-Z0-9\s]/g, ' ').trim();
+  const mainKeyword = (promptText || 'nature')
+    .split(',')[0]
+    .replace(/picture|photo|image|realistic|8k|detailed|masterpiece|clean|generate|give|me|a|an|the/gi, '')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim() || 'nature';
+
   try {
-    const wikiDomain = ['https://', 'commons.wikimedia.org', '/w/api.php?action=query&generator=search&gsrsearch='].join('');
-    const api = wikiDomain + encodeURIComponent(cleanQuery + ' filetype:bitmap') +
-      '&gsrnamespace=6&gsrlimit=6&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
+    const wikiDomain = ['https://', 'commons.wikimedia.org'].join('');
+    const api = wikiDomain + '/w/api.php?action=query&generator=search&gsrsearch=' +
+      encodeURIComponent(mainKeyword + ' filetype:bitmap') +
+      '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
     const res = await fetch(api);
     const data = await res.json();
     if (data && data.query && data.query.pages) {
@@ -116,9 +130,8 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     }
   } catch (e) {}
 
-  const seed = Math.floor(Math.random() * 99999);
-  const picsumBase = ['https://', 'picsum.photos', '/seed/'].join('');
-  return picsumBase + encodeURIComponent(cleanQuery + seed) + '/' + w + '/' + h;
+  const flickrBase = ['https://', 'loremflickr.com', '/'].join('');
+  return flickrBase + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
 }
 
 async function callGeminiAPI(promptText) {
@@ -146,7 +159,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
+   1. 3-STEP VISUAL & BILINGUAL AI MENTOR (STRICTLY ORDERED)
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -176,13 +189,13 @@ async function askSmartMentor() {
     'Format your answer strictly using these exact separators:\n' +
     'STEP1_TITLE: Step 1: 💡 Simple Concept (মূল ধারণা)\n' +
     'STEP1_TEXT: [Write clear concept here]\n' +
-    'STEP1_IMG: [3 English words for clean visual illustration]\n' +
+    'STEP1_IMG: [2 English keywords for clean visual illustration]\n' +
     'STEP2_TITLE: Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)\n' +
     'STEP2_TEXT: [Write practical example here]\n' +
-    'STEP2_IMG: [3 English words for clean visual illustration]\n' +
+    'STEP2_IMG: [2 English keywords for clean visual illustration]\n' +
     'STEP3_TITLE: Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)\n' +
     'STEP3_TEXT: [Write 1 MCQ question and the correct answer here]\n' +
-    'STEP3_IMG: [3 English words for clean visual illustration]';
+    'STEP3_IMG: [2 English keywords for clean visual illustration]';
 
   let steps = [];
   const data = await callGeminiAPI(systemPrompt);
@@ -208,40 +221,44 @@ async function askSmartMentor() {
       {
         title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
         text: '<strong>English:</strong> ' + topic + ' is an essential modern skill that helps you work smarter and solve real-world problems efficiently.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
-        imgPrompt: 'modern technology workspace'
+        imgPrompt: 'technology workspace'
       },
       {
         title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
         text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
-        imgPrompt: 'office team collaboration laptop'
+        imgPrompt: 'office team laptop'
       },
       {
         title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
         text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
-        imgPrompt: 'education library books study'
+        imgPrompt: 'education library books'
       }
     ];
   }
 
   outputCard.innerHTML = '';
-
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
-    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9', null);
+  steps.forEach(function(step, i) {
     const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-
     outputCard.innerHTML +=
       '<div class="mentor-step-card">' +
         '<div class="mentor-step-text">' +
           '<h3>' + step.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + cleanImgData + '" alt="Step Visual" class="mentor-step-img">' +
+        '<img id="mentor-step-img-' + i + '" src="" alt="Loading visual..." class="mentor-step-img">' +
       '</div>';
-  }
+  });
 
   loader.style.display = 'none';
   wrapper.style.display = 'block';
+
+  for (let i = 0; i < steps.length; i++) {
+    generateGoogleImagen(steps[i].imgPrompt + ', clean educational illustration', '16:9', null)
+      .then(function(cleanImgData) {
+        const imgTag = document.getElementById('mentor-step-img-' + i);
+        if (imgTag) imgTag.src = cleanImgData;
+      });
+  }
 }
 
 function speakMentorOutput() {
@@ -411,7 +428,7 @@ async function createAutoShorts() {
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
   const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
     'Write exactly ' + sceneCount + ' lines. Each line must follow this exact format:\n' +
-    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| English visual image prompt\n' +
+    'Spoken subtitle in ' + scriptLang + ' (8-12 words) ||| 2 English visual keywords\n' +
     'Do not add numbers or bullets. Just ' + sceneCount + ' lines separated by |||.';
 
   let lines = [];
@@ -424,9 +441,9 @@ async function createAutoShorts() {
   if (lines.length === 0) {
     const isBn = voiceLang === 'bn-BD';
     lines = [
-      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky landscape',
-      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology computer',
-      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| education books study',
+      (isBn ? topic + ' সম্পর্কে আজ আমরা জানব' : 'Welcome to our video on ' + topic) + ' ||| nature sky',
+      (isBn ? 'এটি আপনার কাজকে আরও সহজ ও সুন্দর করবে' : 'Discover the key facts about ' + topic) + ' ||| modern technology',
+      (isBn ? 'নতুন কিছু শিখুন এবং এগিয়ে যান' : 'Keep learning and growing every day') + ' ||| education books',
       (isBn ? 'ভিডিওটি দেখার জন্য ধন্যবাদ' : 'Thank you for watching') + ' ||| sunrise mountain'
     ].slice(0, sceneCount);
   }
@@ -1096,9 +1113,25 @@ function closeModal(event) {
 }
 
 /* =========================================================
-   7. FACEBOOK-STYLE AUTH, 15-DAY FREE TRIAL & PAYMENT SYSTEM
+   7. REAL FIREBASE AUTH, FIRESTORE DATABASE & PAYMENT SYSTEM
    ========================================================= */
-let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
+const firebaseConfig = {
+  apiKey: "AIzaSyBMli-HDDnvVuP5H1EdlosTCVRmtAUxmvE",
+  authDomain: "firebaseapp.com",
+  projectId: "skillsphere-994b5",
+  storageBucket: "skillsphere-994b5.firebasestorage.app",
+  messagingSenderId: "696613502563",
+  appId: "1:696613502563:web:4184c78ea6e897f8794256",
+  measurementId: "G-ZX43EBEDM3"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
 let deferredInstallPrompt = null;
 
 window.addEventListener('beforeinstallprompt', function(e) {
@@ -1137,21 +1170,40 @@ function switchAuthMode(mode) {
   }
 }
 
-function initSaaSSystem() {
-  updateSaaSNavbarUI();
-  if (!currentUser) {
-    document.body.classList.add('app-locked');
-    switchAuthMode('login');
-    const authModal = document.getElementById('auth-modal');
-    if (authModal) authModal.style.display = 'flex';
-  } else {
+auth.onAuthStateChanged(async function(user) {
+  if (user) {
+    const userRef = db.collection('users').doc(user.uid);
+    const docSnap = await userRef.get();
+
+    if (docSnap.exists) {
+      currentUser = docSnap.data();
+    } else {
+      currentUser = {
+        uid: user.uid,
+        name: user.displayName || user.email.split('@')[0],
+        email: user.email,
+        trialStart: Date.now(),
+        isPro: false
+      };
+      await userRef.set(currentUser);
+    }
+
     document.body.classList.remove('app-locked');
+    const authModal = document.getElementById('auth-modal');
+    if (authModal) authModal.style.display = 'none';
+    updateSaaSNavbarUI();
+
     if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
       alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
       openPaymentModal();
     }
+  } else {
+    currentUser = null;
+    updateSaaSNavbarUI();
+    document.body.classList.add('app-locked');
+    openAuthModal();
   }
-}
+});
 
 function updateSaaSNavbarUI() {
   const creditBadge = document.getElementById('user-credit-badge');
@@ -1197,7 +1249,16 @@ function openPaymentModal() {
   if (payModal) payModal.style.display = 'flex';
 }
 
-function handleLoginSubmit() {
+async function handleGoogleLogin() {
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    await auth.signInWithPopup(provider);
+  } catch (err) {
+    alert('Google Login Error: ' + err.message);
+  }
+}
+
+async function handleLoginSubmit() {
   const email = document.getElementById('login-email').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
 
@@ -1206,67 +1267,42 @@ function handleLoginSubmit() {
     return;
   }
 
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  if (!savedUsers[email]) {
-    alert('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি! নিচের "Create New Account" বাটনে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।');
-    return;
+  try {
+    await auth.signInWithEmailAndPassword(email, pass);
+  } catch (err) {
+    alert('লগইন ব্যর্থ হয়েছে: ' + err.message);
   }
-
-  if (savedUsers[email].password && savedUsers[email].password !== pass) {
-    alert('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
-    return;
-  }
-
-  currentUser = savedUsers[email];
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-  document.body.classList.remove('app-locked');
-  document.getElementById('auth-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('স্বাগতম ' + currentUser.name + '!');
 }
 
-function handleSignupSubmit() {
+async function handleSignupSubmit() {
   const name = document.getElementById('signup-name').value.trim();
   const email = document.getElementById('signup-email').value.trim();
   const pass = document.getElementById('signup-pass').value.trim();
 
-  if (!name || !email || pass.length < 4) {
-    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
+  if (!name || !email || pass.length < 6) {
+    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন!');
     return;
   }
 
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  if (savedUsers[email]) {
-    alert('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে! অনুগ্রহ করে Log In করুন।');
-    switchAuthMode('login');
-    return;
+  try {
+    const cred = await auth.createUserWithEmailAndPassword(email, pass);
+    await cred.user.updateProfile({ displayName: name });
+    await db.collection('users').doc(cred.user.uid).set({
+      uid: cred.user.uid,
+      name: name,
+      email: email,
+      trialStart: Date.now(),
+      isPro: false
+    });
+    alert('🎉 অভিনন্দন ' + name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
+  } catch (err) {
+    alert('সাইনআপ এরর: ' + err.message);
   }
-
-  currentUser = {
-    name: name,
-    email: email,
-    password: pass,
-    trialStart: Date.now(),
-    isPro: false
-  };
-
-  savedUsers[email] = currentUser;
-  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-
-  document.body.classList.remove('app-locked');
-  document.getElementById('auth-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('🎉 অভিনন্দন ' + currentUser.name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
 }
 
 function logoutUser() {
   if (confirm('আপনি কি লগআউট করতে চান?')) {
-    currentUser = null;
-    localStorage.removeItem('skillsphere_user');
-    updateSaaSNavbarUI();
-    document.body.classList.add('app-locked');
-    openAuthModal();
+    auth.signOut();
   }
 }
 
@@ -1285,7 +1321,7 @@ function checkAndDeductCredit() {
   return true;
 }
 
-function submitPaymentUpgrade() {
+async function submitPaymentUpgrade() {
   const method = document.getElementById('pay-method').value;
   const sender = document.getElementById('pay-sender').value.trim();
   const trxid = document.getElementById('pay-trxid').value.trim();
@@ -1295,25 +1331,25 @@ function submitPaymentUpgrade() {
     return;
   }
 
-  const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
-  payments.push({
-    user: currentUser.email,
-    method: method,
-    sender: sender,
-    trxid: trxid,
-    date: new Date().toLocaleString()
-  });
-  localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
+  try {
+    await db.collection('payments').add({
+      uid: currentUser.uid,
+      userName: currentUser.name,
+      email: currentUser.email,
+      method: method,
+      sender: sender,
+      trxid: trxid,
+      amount: '499 BDT',
+      createdAt: new Date().toLocaleString()
+    });
 
-  currentUser.isPro = true;
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  savedUsers[currentUser.email] = currentUser;
-  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
+    await db.collection('users').doc(currentUser.uid).update({ isPro: true });
+    currentUser.isPro = true;
 
-  document.getElementById('payment-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
+    document.getElementById('payment-modal').style.display = 'none';
+    updateSaaSNavbarUI();
+    alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') সার্ভারে গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
+  } catch (err) {
+    alert('পেমেন্ট সাবমিট এরর: ' + err.message);
+  }
 }
-
-window.addEventListener('DOMContentLoaded', initSaaSSystem);
