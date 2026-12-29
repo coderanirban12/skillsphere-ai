@@ -97,7 +97,7 @@ async function askSmartMentor() {
     : "Provide the entire response in clear, simple, international English.";
 
   const systemPrompt = `You are a world-class Global Skill Mentor. ${languageInstruction}
-Teach the user about: "${topic}" using this exact 3-step structure:
+Teach the user about: "${topic}" using this exact 5-step structure:
 ### 1. 💡 Simple Concept
 (Clear explanation in 3-4 lines)
 ### 2. 🌍 Real-World Example
@@ -151,7 +151,7 @@ async function createAutoShorts() {
   const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
 
   const safePrompt = `Understand the user's topic: "${topic}".
-Write a 3-scene short video script about this topic.
+Write a 60-scene short video script about this topic.
 Write exactly 3 lines. Each line must follow this exact format:
 Spoken subtitle in ${scriptLang} (max 12 words) ||| Generic symbolic English visual scene description for AI background art (cinematic, 4k)
 Do not add numbers, bullets, or extra text. Just 3 lines separated by |||.`;
@@ -347,7 +347,7 @@ function exportAutoShortsVideo() {
   const canvas = document.getElementById('shorts-canvas');
   const exportBtn = document.getElementById('export-shorts-btn');
 
-  exportBtn.innerText = '⏺️ Rendering Video (9s)...';
+  exportBtn.innerText = '⏺️ Rendering Video (240s)...';
   exportBtn.disabled = true;
 
   const stream = canvas.captureStream(30);
@@ -496,7 +496,7 @@ function showInfo(type) {
     title.innerText = '👨‍💻 Founder & Lead Developer';
     body.innerHTML = `
       <p><strong>Name:</strong> Anirban Mallick</p>
-      <p><strong>Background:</strong> Computer Science and Engineering (CSE)</p>
+      <p><strong>Background:</strong></p>
       <p style="margin-top: 10px;"><strong>Mission:</strong> To make AI education, content creation, and productivity tools 100% free and accessible to learners and creators worldwide.</p>
     `;
   } else if (type === 'about') {
