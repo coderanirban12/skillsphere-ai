@@ -14,12 +14,14 @@ exports.handler = async function (event) {
       };
     }
 
+    const apiBase = "https://" + "googleapis.com";
+
     // ১. ইউজার রেফারেন্স ছবি আপলোড করলে (Image-to-Image)
     if (referenceImageBase64) {
       const base64Data = referenceImageBase64.split(",")[1];
       const mimeType = referenceImageBase64.split(";")[0].split(":")[1] || "image/jpeg";
 
-      const geminiImgUrl = ["https://", "googleapis.com", "/v1beta/models/gemini-2.5-flash-image:generateContent?key="].join("") + apiKey;
+      const geminiImgUrl = apiBase + "/v1beta/models/gemini-2.5-flash-image:generateContent?key=" + apiKey;
       const res = await fetch(geminiImgUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -48,8 +50,8 @@ exports.handler = async function (event) {
       }
     }
 
-    // ২. সাধারণ টেক্সট প্রম্পট থেকে ছবি তৈরি (Text-to-Image)
-    const imagenUrl = ["https://", "googleapis.com", "/v1beta/models/imagen-3.0-generate-002:predict?key="].join("") + apiKey;
+    // ২. টেক্সট প্রম্পট থেকে সরাসরি Google Imagen দিয়ে ছবি তৈরি
+    const imagenUrl = apiBase + "/v1beta/models/imagen-3.0-generate-002:predict?key=" + apiKey;
     const response = await fetch(imagenUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
