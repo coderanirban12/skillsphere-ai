@@ -15,9 +15,9 @@
     <div class="logo">🌐 SkillSphere <span>AI</span></div>
     <div class="nav-controls" style="flex-wrap: wrap;">
       <button id="install-app-btn" class="control-btn" style="background: #10b981; color: #fff; border: none;" onclick="installPWAApp()">📲 Install App</button>
-      <span id="user-credit-badge" class="credit-pill">⚡ 5 Free Credits</span>
+      <span id="user-credit-badge" class="credit-pill">🎁 15 Days Free Trial</span>
       <button id="upgrade-pro-btn" class="pro-badge-btn" onclick="openPaymentModal()">👑 Upgrade Pro</button>
-      <button id="auth-nav-btn" class="control-btn" onclick="openAuthModal()">🔐 Login / Sign Up</button>
+      <button id="auth-nav-btn" class="control-btn" onclick="openAuthModal()">🔐 Log In</button>
       <button id="lang-btn" class="control-btn" onclick="toggleLanguage()">🇧🇩 বাংলা</button>
       <button id="theme-btn" class="control-btn" onclick="toggleTheme()">🌙 Dark</button>
     </div>
@@ -370,51 +370,96 @@
     </div>
   </div>
 
-  <!-- Auth (Login / Sign Up) Modal (Auto Opens on Entry) -->
+  <!-- Facebook-Style Separated Log In & Sign Up Modal -->
   <div id="auth-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-box" style="max-width: 430px;">
-      <div style="text-align: center; margin-bottom: 14px;">
-        <h2 style="color: var(--accent); margin-bottom: 4px;">🌐 Welcome to SkillSphere AI</h2>
-        <p style="font-size: 13.5px; color: var(--text-secondary);">লগইন বা ফ্রি অ্যাকাউন্ট তৈরি করে ৫টি ফ্রি এআই ক্রেডিট বুঝে নিন!</p>
+    <div class="modal-box" style="max-width: 420px; padding: 28px;">
+      
+      <!-- 1. LOG IN VIEW (Default) -->
+      <div id="login-view">
+        <div style="text-align: center; margin-bottom: 18px;">
+          <h2 style="color: var(--accent); font-size: 24px; margin-bottom: 4px;">🌐 SkillSphere AI</h2>
+          <p style="font-size: 13.5px; color: var(--text-secondary);">Log in to access your AI Creator & Learning Studio</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="email" id="login-email" class="saas-input" placeholder="Email address">
+          <input type="password" id="login-pass" class="saas-input" placeholder="Password">
+          <button class="primary-btn" style="width: 100%; font-size: 16px; padding: 12px;" onclick="handleLoginSubmit()">Log In</button>
+        </div>
+
+        <!-- Clean Divider (Facebook Style) -->
+        <div style="display: flex; align-items: center; gap: 10px; margin: 20px 0;">
+          <div style="flex: 1; height: 1px; background: var(--border);"></div>
+          <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">OR</span>
+          <div style="flex: 1; height: 1px; background: var(--border);"></div>
+        </div>
+
+        <div style="text-align: center;">
+          <button class="download-btn" style="width: 85%; font-size: 14.5px; padding: 11px;" onclick="switchAuthMode('signup')">Create New Account (15 Days Free)</button>
+        </div>
       </div>
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <input type="text" id="auth-name" class="saas-input" placeholder="Your Full Name (যেমন: Anirban Mallick)">
-        <input type="email" id="auth-email" class="saas-input" placeholder="Email Address (যেমন: name@gmail.com)">
-        <input type="password" id="auth-pass" class="saas-input" placeholder="Password (কমপক্ষে ৪ অক্ষর)">
-        <button class="primary-btn" style="width: 100%;" onclick="handleUserAuth()">🚀 Login / Create Free Account</button>
-        <button class="control-btn" style="width: 100%; font-size: 12.5px;" onclick="continueAsGuest()">⏭️ Continue as Guest (3 Free Trials)</button>
+
+      <!-- 2. SIGN UP VIEW (Separated) -->
+      <div id="signup-view" style="display: none;">
+        <div style="text-align: center; margin-bottom: 16px;">
+          <h2 style="color: #10b981; font-size: 22px; margin-bottom: 4px;">Create a New Account</h2>
+          <p style="font-size: 13px; color: var(--text-secondary);">নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন <strong>১৫ দিনের সম্পূর্ণ ফ্রি ট্রায়াল!</strong></p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <input type="text" id="signup-name" class="saas-input" placeholder="Full Name (যেমন: Anirban Mallick)">
+          <input type="email" id="signup-email" class="saas-input" placeholder="Email address (যেমন: name@gmail.com)">
+          <input type="password" id="signup-pass" class="saas-input" placeholder="New Password (কমপক্ষে ৪ অক্ষর)">
+          <button class="download-btn" style="width: 100%; font-size: 15.5px; padding: 12px;" onclick="handleSignupSubmit()">Sign Up & Start 15 Days Free</button>
+        </div>
+
+        <!-- Clean Divider -->
+        <div style="display: flex; align-items: center; gap: 10px; margin: 18px 0;">
+          <div style="flex: 1; height: 1px; background: var(--border);"></div>
+          <span style="font-size: 12px; color: var(--text-secondary);">Already have an account?</span>
+          <div style="flex: 1; height: 1px; background: var(--border);"></div>
+        </div>
+
+        <div style="text-align: center;">
+          <button class="control-btn" style="width: 85%;" onclick="switchAuthMode('login')">🔐 Back to Log In</button>
+        </div>
       </div>
+
     </div>
   </div>
 
-  <!-- Payment (bKash / Nagad / Rocket) Modal with 01954534998 -->
+  <!-- Payment (bKash / Nagad) Modal -->
   <div id="payment-modal" class="modal-overlay" style="display: none;" onclick="if(event.target.id==='payment-modal') this.style.display='none'">
     <div class="modal-box" style="max-width: 500px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
         <h3>👑 Upgrade to SkillSphere Pro</h3>
         <button class="control-btn" onclick="document.getElementById('payment-modal').style.display='none'">✖</button>
       </div>
+      
+      <div class="payment-methods-badges">
+        <span class="pay-badge" style="background: #e2136e;">🩷 bKash</span>
+        <span class="pay-badge" style="background: #f6921e;">🧡 Nagad</span>
+      </div>
+
       <div class="payment-info-card">
-        <p style="font-weight: bold; font-size: 16px; color: #10b981;">🌟 Lifetime / Monthly Pro Access: ৳499 BDT ($5 USD)</p>
-        <ul style="font-size: 13.5px; margin: 8px 0 12px 18px; line-height: 1.7;">
+        <p style="font-weight: bold; font-size: 16px; color: #10b981; text-align: center;">🌟 Unlimited Pro Access: ৳499 BDT ($5 USD)</p>
+        <ul style="font-size: 13px; margin: 8px 0 12px 18px; line-height: 1.6;">
           <li>✅ Unlimited AI Skill Mentor Lessons</li>
           <li>✅ Unlimited AI Video & Slideshow Exports</li>
           <li>✅ Unlimited Watermark-Free AI Images</li>
-          <li>✅ Priority Support & All Pro CV Themes</li>
+          <li>✅ All Pro CV Themes & Priority Support</li>
         </ul>
-        <div style="background: var(--card-bg); padding: 12px; border-radius: 8px; border: 1px dashed var(--accent); font-size: 14px;">
-          <p><strong>📱 bKash / Nagad (Send Money):</strong> <span style="color: #e11d48; font-weight: 800; font-size: 16px;">01954534998</span></p>
-          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">উপরের নম্বরে Send Money করার পর নিচের বক্সে আপনার নম্বর ও Transaction ID (TrxID) দিয়ে সাবমিট করুন:</p>
+        <div style="background: var(--card-bg); padding: 12px; border-radius: 8px; border: 1px dashed var(--accent); font-size: 14px; line-height: 1.8;">
+          <p><strong>🩷 bKash (Send Money):</strong> <span style="color: #e2136e; font-weight: 800; font-size: 16px;">01954534998</span></p>
+          <p><strong>🧡 Nagad (Send Money):</strong> <span style="color: #f6921e; font-weight: 800; font-size: 16px;">01953679596</span></p>
+          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">টাকা পাঠানোর পর নিচের ফর্মে আপনার নম্বর ও Transaction ID (TrxID) দিয়ে সাবমিট করুন:</p>
         </div>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
         <select id="pay-method" class="format-select">
-          <option value="bKash">🩷 bKash (বিকাশ)</option>
-          <option value="Nagad">🧡 Nagad (নগদ)</option>
-          <option value="Rocket">💜 Rocket (রকেট)</option>
+          <option value="bKash">🩷 bKash (01954534998)</option>
+          <option value="Nagad">🧡 Nagad (01953679596)</option>
         </select>
-        <input type="text" id="pay-sender" class="saas-input" placeholder="Your Sender Number (যেমন: 018XXXXXXXX)">
+        <input type="text" id="pay-sender" class="saas-input" placeholder="Your Payment Number (যেমন: 018XXXXXXXX)">
         <input type="text" id="pay-trxid" class="saas-input" placeholder="Transaction ID / TrxID (যেমন: 9H7K2L8P)">
         <button class="download-btn" onclick="submitPaymentUpgrade()">✅ Verify & Activate Pro</button>
       </div>
