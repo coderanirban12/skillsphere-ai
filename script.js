@@ -123,7 +123,8 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     .trim() || 'technology';
 
   try {
-    const api = 'https://wikimedia.org' +
+    const wikiHost = 'https://' + 'commons.wikimedia.org';
+    const api = wikiHost + '/w/api.php?action=query&generator=search&gsrsearch=' +
       encodeURIComponent(mainKeyword + ' filetype:bitmap') +
       '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
     const res = await fetch(api);
@@ -140,7 +141,8 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     }
   } catch (e) {}
 
-  return 'https://loremflickr.com' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  const flickrHost = 'https://' + 'loremflickr.com';
+  return flickrHost + '/' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
 }
 
 async function callGeminiAPI(promptText) {
@@ -150,10 +152,13 @@ async function callGeminiAPI(promptText) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt: promptText })
     });
-    if (!response.ok) return null;
-    return await response.json();
+    const result = await response.json();
+    if (!response.ok) {
+      return { _apiError: JSON.stringify(result) };
+    }
+    return result;
   } catch (e) {
-    return null;
+    return { _apiError: e.message };
   }
 }
 
@@ -242,7 +247,8 @@ async function askSmartMentor() {
 
   if (parts.length === 0) {
     loader.style.display = 'none';
-    alert('AI সার্ভার থেকে উত্তর আসেনি। দয়া করে Netlify Environment Variables-এ GEMINI_API_KEY এবং netlify/functions/gemini.js ফাইলটি চেক করুন।');
+    const realErr = (data && data._apiError) ? data._apiError : JSON.stringify(data);
+    alert('AI সার্ভার এরর:\n' + realErr);
     return;
   }
 
