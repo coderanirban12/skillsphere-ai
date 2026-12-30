@@ -179,21 +179,21 @@ async function askSmartMentor() {
   wrapper.style.display = 'none';
   if (askBtn) askBtn.disabled = true;
 
-  let langInstruction = 'Write each part concisely and clearly in BOTH English AND natural Bengali (বাংলা).';
-  if (mode === 'bn') langInstruction = 'Write the entire response clearly and naturally in Bengali (বাংলা).';
-  if (mode === 'en') langInstruction = 'Write the entire response clearly and naturally in English.';
+  let langInstruction = 'Keep each part concise (3-4 short bullets) in BOTH English AND natural Bengali (বাংলা).';
+  if (mode === 'bn') langInstruction = 'Write concisely and naturally in Bengali (বাংলা) only.';
+  if (mode === 'en') langInstruction = 'Write concisely and naturally in English only.';
 
   const systemPrompt =
-    'You are a fast, practical AI Assistant (like ChatGPT). User prompt: "' + topic + '".\n' +
-    'Give a 100% real, direct, specific, and complete answer tailored strictly to the user prompt (real websites/platforms, clean working code, or complete story/writing). Never use generic templates.\n' +
+    'You are a fast, practical AI Assistant. User prompt: "' + topic + '".\n' +
+    'Give a real, direct, specific answer tailored strictly to the user prompt (real websites, clean code, or complete answer). No filler.\n' +
     langInstruction + '\n\n' +
     'Format strictly into 2 parts:\n' +
     'PART1_TITLE: 🎯 সরাসরি ও পূর্ণাঙ্গ সমাধান (Direct & Complete Solution)\n' +
-    'PART1_BODY: [Complete direct answer here]\n' +
-    'PART1_IMG: [2 English keywords]\n' +
+    'PART1_BODY: [Direct complete answer]\n' +
+    'PART1_IMG: [1 English word]\n' +
     'PART2_TITLE: 🚀 বাস্তব উদাহরণ ও পরবর্তী করণীয় (Practical Example & Action Plan)\n' +
-    'PART2_BODY: [Real-world examples, exact platforms, or actionable next steps]\n' +
-    'PART2_IMG: [2 English keywords]';
+    'PART2_BODY: [Real examples, exact platforms, or actionable steps]\n' +
+    'PART2_IMG: [1 English word]';
 
   let parts = [];
   const data = await callGeminiAPI(systemPrompt);
@@ -219,7 +219,7 @@ async function askSmartMentor() {
       parts.push({
         title: '🎯 AI সমাধান (Direct Answer)',
         text: rawText.trim(),
-        imgPrompt: 'artificial intelligence'
+        imgPrompt: 'ai'
       });
     }
   }
@@ -245,12 +245,12 @@ async function askSmartMentor() {
       .replace(/\n/g, '<br>');
 
     outputCard.innerHTML +=
-      '<div class="mentor-step-card">' +
-        '<div class="mentor-step-text">' +
+      '<div class="mentor-step-card" style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start; justify-content:space-between;">' +
+        '<div class="mentor-step-text" style="flex:1; min-width:260px;">' +
           '<h3>' + item.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + fastImgUrl + '" alt="Visual" class="mentor-step-img" loading="lazy">' +
+        '<img src="' + fastImgUrl + '" alt="Visual" style="width:280px; max-width:100%; height:170px; object-fit:cover; border-radius:10px; flex-shrink:0; background:#e2e8f0; display:block;">' +
       '</div>';
   }
 
