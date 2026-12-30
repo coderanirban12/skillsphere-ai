@@ -16,15 +16,13 @@ exports.handler = async function (event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const promptText = body.prompt || body.topic || "";
-    
-    // ২৯ মিনিট আগে আপডেট করা নতুন Key-টিকে আগে নেওয়া হচ্ছে
-    const apiKey = process.env.geminiapikey || process.env.GEMINI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       return {
         statusCode: 500,
         headers,
-        body: JSON.stringify({ error: "API Key missing in Netlify!" }),
+        body: JSON.stringify({ error: "GEMINI_API_KEY missing in Netlify!" }),
       };
     }
 
