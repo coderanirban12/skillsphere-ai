@@ -89,7 +89,7 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN + FAST PHOTO HELPER
+   GOOGLE IMAGEN + RELIABLE PHOTO HELPER
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
@@ -112,18 +112,18 @@ async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
 }
 
 function getFastPhotoUrl(promptText, aspectRatio) {
-  let w = 800, h = 800;
-  if (aspectRatio === '16:9') { w = 640; h = 360; }
+  let w = 640, h = 360;
   if (aspectRatio === '9:16') { w = 540; h = 960; }
+  if (aspectRatio === '1:1') { w = 600; h = 600; }
 
-  const mainKeyword = (promptText || 'technology')
-    .split(',')[0]
-    .replace(/picture|photo|image|realistic|8k|detailed|masterpiece|clean|generate|give|me|a|an|the/gi, '')
-    .replace(/[^a-zA-Z0-9\s]/g, ' ')
-    .trim() || 'technology';
+  const cleanSeed = encodeURIComponent(
+    (promptText || 'technology')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toLowerCase() || 'tech'
+  );
 
-  const host = 'loremflickr' + '.com';
-  return 'https://' + host + '/' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  const baseUrl = 'https://' + 'picsum.photos/seed/';
+  return baseUrl + cleanSeed + '/' + w + '/' + h;
 }
 
 async function callGeminiAPI(promptText) {
@@ -237,7 +237,7 @@ async function askSmartMentor() {
 
   for (let i = 0; i < parts.length; i++) {
     const item = parts[i];
-    const fastImgUrl = getFastPhotoUrl(item.imgPrompt, '16:9') + '?lock=' + (i + 1);
+    const fastImgUrl = getFastPhotoUrl(item.imgPrompt + i, '16:9');
 
     const formattedExp = item.text
       .replace(/```([\s\(\S\)]*?)```/g, '<pre style="background:#0f172a;color:#f8fafc;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;margin:8px 0;"><code>$1</code></pre>')
@@ -250,7 +250,7 @@ async function askSmartMentor() {
           '<h3>' + item.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + fastImgUrl + '" alt="Visual" class="mentor-step-img" loading="lazy" onerror="this.style.display=\'none\'">' +
+        '<img src="' + fastImgUrl + '" alt="Visual" class="mentor-step-img" loading="lazy">' +
       '</div>';
   }
 
