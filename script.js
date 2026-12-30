@@ -89,7 +89,7 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   GOOGLE IMAGEN + SMART KEYWORD PHOTO FALLBACK
+   GOOGLE IMAGEN + FAST PHOTO HELPER
    ========================================================= */
 async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
   try {
@@ -108,12 +108,12 @@ async function generateGoogleImagen(promptText, aspectRatio, refBase64) {
     }
   } catch (e) {}
 
-  return await fetchUnlimitedRealPhoto(promptText, aspectRatio);
+  return getFastPhotoUrl(promptText, aspectRatio);
 }
 
-async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
+function getFastPhotoUrl(promptText, aspectRatio) {
   let w = 800, h = 800;
-  if (aspectRatio === '16:9') { w = 960; h = 540; }
+  if (aspectRatio === '16:9') { w = 640; h = 360; }
   if (aspectRatio === '9:16') { w = 540; h = 960; }
 
   const mainKeyword = (promptText || 'technology')
@@ -122,27 +122,7 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     .replace(/[^a-zA-Z0-9\s]/g, ' ')
     .trim() || 'technology';
 
-  try {
-    const wikiHost = 'https://' + 'commons.wikimedia.org';
-    const api = wikiHost + '/w/api.php?action=query&generator=search&gsrsearch=' +
-      encodeURIComponent(mainKeyword + ' filetype:bitmap') +
-      '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
-    const res = await fetch(api);
-    const data = await res.json();
-    if (data && data.query && data.query.pages) {
-      const pages = Object.values(data.query.pages);
-      const valid = pages.filter(function(p) {
-        return p.imageinfo && p.imageinfo[0] && (p.imageinfo[0].thumburl || p.imageinfo[0].url);
-      });
-      if (valid.length > 0) {
-        const randomPick = valid[Math.floor(Math.random() * valid.length)];
-        return randomPick.imageinfo[0].thumburl || randomPick.imageinfo[0].url;
-      }
-    }
-  } catch (e) {}
-
-  const flickrHost = 'https://' + 'loremflickr.com';
-  return flickrHost + '/' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  return 'https://' + 'loremflickr.com' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
 }
 
 async function callGeminiAPI(promptText) {
@@ -173,7 +153,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. SMART 2-PART REAL AI ASSISTANT (PROMPT-BASED)
+   1. INSTANT 2-PART REAL AI ASSISTANT (PROMPT-BASED)
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -193,26 +173,26 @@ async function askSmartMentor() {
   const outputCard = document.getElementById('ai-output');
   const askBtn = document.getElementById('ask-btn');
 
-  loader.innerText = '⏳ AI আপনার প্রম্পট অনুযায়ী আসল সমাধান তৈরি করছে...';
+  loader.innerText = '⚡ AI উত্তর তৈরি করছে...';
   loader.style.display = 'block';
   wrapper.style.display = 'none';
   if (askBtn) askBtn.disabled = true;
 
-  let langInstruction = 'Write each part clearly in BOTH English AND natural Bengali (বাংলা) so anyone can understand and apply it immediately.';
+  let langInstruction = 'Write each part concisely and clearly in BOTH English AND natural Bengali (বাংলা).';
   if (mode === 'bn') langInstruction = 'Write the entire response clearly and naturally in Bengali (বাংলা).';
   if (mode === 'en') langInstruction = 'Write the entire response clearly and naturally in English.';
 
   const systemPrompt =
-    'You are an advanced, practical AI Assistant (like ChatGPT). The user asked: "' + topic + '".\n' +
-    'Give a 100% real, direct, specific, and complete answer tailored strictly to what the user asked (if they ask for platforms, list real websites and how they work; if they ask for code, write full clean working code; if they ask for writing, ideas, or tutorials, write the complete ready-to-use output). NEVER use generic filler or placeholder templates.\n' +
+    'You are a fast, practical AI Assistant (like ChatGPT). User prompt: "' + topic + '".\n' +
+    'Give a 100% real, direct, specific, and complete answer tailored strictly to the user prompt (real websites/platforms, clean working code, or complete story/writing). Never use generic templates.\n' +
     langInstruction + '\n\n' +
-    'Divide your response into EXACTLY 2 parts using these exact labels:\n' +
+    'Format strictly into 2 parts:\n' +
     'PART1_TITLE: 🎯 সরাসরি ও পূর্ণাঙ্গ সমাধান (Direct & Complete Solution)\n' +
-    'PART1_BODY: [Write the full, detailed, ready-to-use answer to the user prompt here]\n' +
-    'PART1_IMG: [2 simple English search keywords for a relevant photo]\n' +
+    'PART1_BODY: [Complete direct answer here]\n' +
+    'PART1_IMG: [2 English keywords]\n' +
     'PART2_TITLE: 🚀 বাস্তব উদাহরণ ও পরবর্তী করণীয় (Practical Example & Action Plan)\n' +
-    'PART2_BODY: [Write real-world examples, exact websites/tools, pro tips, or next steps to apply this 100% effectively]\n' +
-    'PART2_IMG: [2 simple English search keywords for a relevant photo]';
+    'PART2_BODY: [Real-world examples, exact platforms, or actionable next steps]\n' +
+    'PART2_IMG: [2 English keywords]';
 
   let parts = [];
   const data = await callGeminiAPI(systemPrompt);
@@ -256,7 +236,8 @@ async function askSmartMentor() {
 
   for (let i = 0; i < parts.length; i++) {
     const item = parts[i];
-    const cleanImgData = await fetchUnlimitedRealPhoto(item.imgPrompt, '16:9');
+    const fastImgUrl = getFastPhotoUrl(item.imgPrompt, '16:9') + '?lock=' + (i + 1);
+
     const formattedExp = item.text
       .replace(/```([\s\(\S\)]*?)```/g, '<pre style="background:#0f172a;color:#f8fafc;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;margin:8px 0;"><code>$1</code></pre>')
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
@@ -268,7 +249,7 @@ async function askSmartMentor() {
           '<h3>' + item.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + cleanImgData + '" alt="Visual" class="mentor-step-img" onerror="this.style.display=\'none\'">' +
+        '<img src="' + fastImgUrl + '" alt="Visual" class="mentor-step-img" loading="lazy" onerror="this.style.display=\'none\'">' +
       '</div>';
   }
 
@@ -339,7 +320,7 @@ function autoAdjustRatioByDuration() {
   const ratioSelect = document.getElementById('video-aspect');
   ratioSelect.value = dur > 60 ? '16:9' : '9:16';
   setupVideoCanvasDimensions();
-  if (generatedScenes.length > 0) drawSceneOnCanvas(0, 1.0, 0);
+  if (generatedScenes.length > 0) drawSceneOnCanvas(0, 1.0);
 }
 
 function setupVideoCanvasDimensions() {
@@ -492,9 +473,9 @@ async function createAutoShorts() {
     statusBox.style.display = 'none';
     studio.style.display = 'grid';
     currentPlaySceneIndex = 0;
-    drawSceneOnCanvas(0, 1.0, 0);
+    drawSceneOnCanvas(0, 1.0);
     togglePlayPauseVideo();
-  }, 300);
+  }, 250);
 }
 
 async function handleUserMediaUpload(event) {
@@ -534,7 +515,7 @@ async function handleUserMediaUpload(event) {
   progressFill.style.width = '100%';
   statusBox.style.display = 'none';
   studio.style.display = 'grid';
-  drawSceneOnCanvas(0, 1.0, 0);
+  drawSceneOnCanvas(0, 1.0);
 }
 
 async function appendMoreUserMedia(event) {
@@ -685,7 +666,7 @@ async function replaceSceneMedia(index, event) {
 function previewSpecificClip(index) {
   stopVideoPlayback();
   currentPlaySceneIndex = index;
-  drawSceneOnCanvas(index, 1.0, 0);
+  drawSceneOnCanvas(index, 1.0);
 }
 
 function applyVideoPreset(preset) {
@@ -709,7 +690,7 @@ function refreshCurrentVideoFrame() {
   document.getElementById('vid-bright-val').innerText = document.getElementById('vid-brightness').value;
   document.getElementById('vid-contrast-val').innerText = document.getElementById('vid-contrast').value;
   document.getElementById('vid-sat-val').innerText = document.getElementById('vid-saturation').value;
-  drawSceneOnCanvas(currentPlaySceneIndex, 1.0, 0);
+  drawSceneOnCanvas(currentPlaySceneIndex, 1.0);
 }
 
 function drawSceneOnCanvas(index, zoomFactor) {
