@@ -26,20 +26,15 @@ exports.handler = async function (event) {
       };
     }
 
-    // একটি মডেল ব্যস্ত থাকলে স্বয়ংক্রিয়ভাবে পরের মডেল থেকে উত্তর আনবে
-    const models = [
-      "gemini-3.5-flash-lite",
-      "gemini-3.5-flash",
-      "gemini-2.5-flash-lite"
-    ];
-
     const host = "generativelanguage" + ".googleapis.com";
-    let lastError = null;
+    const fullUrl = "https://" + host + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey.trim();
 
-    for (let i = 0; i < models.length; i++) {
-      const fullUrl = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey.trim();
+    let data = null;
+    let response = null;
 
-      const response = await fetch(fullUrl, {
+    // সাময়িক 503 ব্যস্ততা এড়াতে সর্বোচ্চ ২ বার দ্রুত চেষ্টা করবে
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      response = await fetch(fullUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -47,7 +42,12 @@ exports.handler = async function (event) {
         }),
       });
 
-      const data = await response.json();
+      const rawText = await response.text();
+      try {
+        data = JSON.parse(rawText);
+      } catch (e) {
+        data = { error: "Invalid response", raw: rawText.slice(0, 120) };
+      }
 
       if (response.ok) {
         return {
@@ -57,13 +57,17 @@ exports.handler = async function (event) {
         };
       }
 
-      lastError = data;
+      if (response.status === 503 && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
+      break;
     }
 
     return {
-      statusCode: 503,
+      statusCode: response ? response.status : 500,
       headers,
-      body: JSON.stringify({ error: "All models busy, try again in 5 seconds", details: lastError }),
+      body: JSON.stringify({ error: "Gemini API Error", details: data }),
     };
   } catch (err) {
     return {
