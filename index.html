@@ -50,55 +50,55 @@
     
     <!-- Tabs Bar -->
     <div class="tabs-bar">
-      <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Skill Mentor</button>
+      <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Assistant & Mentor</button>
       <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Pro Video Editor (5s–15m)</button>
       <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo Studio</button>
       <button id="tab-cv" class="tab-btn" onclick="switchTab('cv', this)">📄 Auto CV Builder</button>
       <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
     </div>
 
-    <!-- Section 1: AI Skill Mentor -->
+    <!-- Section 1: AI Assistant & Skill Mentor (2-Part Real AI) -->
     <section id="section-mentor" class="tool-section">
       <div class="category-grid">
-        <div class="cat-card" onclick="selectTopic('Smart AI Workflows for Daily Productivity')">
-          <span class="icon">🤖</span>
-          <h3 id="cat1-title">AI & Productivity</h3>
-          <p id="cat1-desc">Work 10x faster using smart AI workflows</p>
+        <div class="cat-card" onclick="selectTopic('Best platforms to sell a web app and how to get buyers fast')">
+          <span class="icon">🚀</span>
+          <h3 id="cat1-title">App Selling & Business</h3>
+          <p id="cat1-desc">Find real platforms & strategies to sell apps</p>
         </div>
-        <div class="cat-card" onclick="selectTopic('Professional English Speaking & Email Writing')">
+        <div class="cat-card" onclick="selectTopic('Professional English Speaking & Email Writing for Jobs')">
           <span class="icon">🗣️</span>
           <h3 id="cat2-title">Global English</h3>
           <p id="cat2-desc">Speak and write confidently for global jobs</p>
         </div>
-        <div class="cat-card" onclick="selectTopic('Remote Job Hunting & Freelancing Success')">
+        <div class="cat-card" onclick="selectTopic('Remote Job Hunting & Freelancing Success Guide')">
           <span class="icon">💼</span>
           <h3 id="cat3-title">Career & Remote Work</h3>
           <p id="cat3-desc">CV building, freelancing & interview prep</p>
         </div>
-        <div class="cat-card" onclick="selectTopic('Modern Web Development & JavaScript Basics')">
+        <div class="cat-card" onclick="selectTopic('Modern Web Development & JavaScript Practical Guide')">
           <span class="icon">💻</span>
           <h3 id="cat4-title">Tech & Coding</h3>
-          <p id="cat4-desc">Learn programming from scratch practically</p>
+          <p id="cat4-desc">Write code & build real projects fast</p>
         </div>
       </div>
 
       <div class="workspace-card">
-        <h2 id="mentor-heading">Smart 3-Step Visual AI Mentor (Bangla + English + Images)</h2>
-        <p class="sub-note">যেকোনো টপিক লিখুন—এআই ৩টি ধাপে (Concept, Example, Quiz) ছবি ও বাংলা-ইংরেজি দুই ভাষাতেই সহজভাবে বুঝিয়ে দেবে।</p>
+        <h2 id="mentor-heading">Smart AI Assistant & Skill Mentor (Bangla + English)</h2>
+        <p class="sub-note">যেকোনো প্রশ্ন, কোড, আইডিয়া বা সমস্যার কথা লিখুন—এআই ২টি স্পষ্ট ভাগে (সরাসরি সমাধান ও বাস্তব করণীয়) আপনার প্রম্পট অনুযায়ী ১০০% আসল উত্তর দেবে।</p>
         <div class="input-group">
-          <input type="text" id="topic-input" placeholder="বাংলা বা ইংরেজিতে যেকোনো টপিক লিখুন (যেমন: Web Development, Spoken English...)" onkeypress="handleEnter(event)">
+          <input type="text" id="topic-input" placeholder="যেকোনো প্রশ্ন বা প্রম্পট লিখুন (যেমন: web app sell korar platform, Python code, English...)" onkeypress="handleEnter(event)">
           <select id="mentor-mode" class="format-select">
             <option value="both" selected>🌐 Bangla + English (Both)</option>
             <option value="bn">🇧🇩 শুধু বাংলা (Bangla)</option>
             <option value="en">🇺🇸 English Only</option>
           </select>
-          <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Teach Me ✨</button>
+          <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Ask AI ✨</button>
         </div>
-        <div id="loading-spinner" class="loader" style="display: none;">⏳ AI Mentor is creating your 3-step visual lesson...</div>
+        <div id="loading-spinner" class="loader" style="display: none;">⏳ AI আপনার প্রম্পট অনুযায়ী আসল সমাধান তৈরি করছে...</div>
         <div id="ai-output-wrapper" style="display: none;">
           <div style="display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 12px;">
-            <button class="control-btn" onclick="speakMentorOutput()">🔊 Listen Lesson</button>
-            <button class="control-btn" onclick="copyMentorOutput()">📋 Copy Guide</button>
+            <button class="control-btn" onclick="speakMentorOutput()">🔊 Listen Answer</button>
+            <button class="control-btn" onclick="copyMentorOutput()">📋 Copy Answer</button>
           </div>
           <div id="ai-output" class="mentor-steps-container"></div>
         </div>
@@ -375,119 +375,17 @@
     </div>
   </footer>
 
-  <!-- Info Modal -->
+  <!-- Universal Modal -->
   <div id="info-modal" class="modal-overlay" style="display: none;" onclick="closeModal(event)">
     <div class="modal-box">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
         <h3 id="modal-title">Title</h3>
-        <button class="control-btn" onclick="document.getElementById('info-modal').style.display='none'">✖</button>
+        <button class="control-btn" onclick="document.getElementById('info-modal').style.display='none'">✖️</button>
       </div>
-      <div id="modal-body"></div>
+      <div id="modal-body" style="line-height: 1.6; font-size: 14.5px;"></div>
     </div>
   </div>
 
-  <!-- Auth Modal (Log In & Sign Up) -->
-  <div id="auth-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-box" style="max-width: 420px; padding: 28px;">
-      
-      <!-- 1. LOG IN VIEW -->
-      <div id="login-view">
-        <div style="text-align: center; margin-bottom: 18px;">
-          <h2 style="color: var(--accent); font-size: 24px; margin-bottom: 4px;">🌐 SkillSphere AI</h2>
-          <p style="font-size: 13.5px; color: var(--text-secondary);">Log in to access your AI Creator & Learning Studio</p>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <input type="email" id="login-email" class="saas-input" placeholder="Email address">
-          <input type="password" id="login-pass" class="saas-input" placeholder="Password">
-          <button class="primary-btn" style="width: 100%; font-size: 16px; padding: 12px;" onclick="handleLoginSubmit()">Log In</button>
-          <button class="control-btn" style="width: 100%; font-size: 14.5px; padding: 11px; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="handleGoogleLogin()">
-            <span style="font-weight: 900; color: #ea4335; font-size: 16px;">G</span> Continue with Google
-          </button>
-        </div>
-
-        <div style="display: flex; align-items: center; gap: 10px; margin: 20px 0;">
-          <div style="flex: 1; height: 1px; background: var(--border);"></div>
-          <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">OR</span>
-          <div style="flex: 1; height: 1px; background: var(--border);"></div>
-        </div>
-
-        <div style="text-align: center;">
-          <button class="download-btn" style="width: 85%; font-size: 14.5px; padding: 11px;" onclick="switchAuthMode('signup')">Create New Account (15 Days Free)</button>
-        </div>
-      </div>
-
-      <!-- 2. SIGN UP VIEW -->
-      <div id="signup-view" style="display: none;">
-        <div style="text-align: center; margin-bottom: 16px;">
-          <h2 style="color: #10b981; font-size: 22px; margin-bottom: 4px;">Create a New Account</h2>
-          <p style="font-size: 13px; color: var(--text-secondary);">নতুন অ্যাকাউন্ট খুললেই পাচ্ছেন <strong>১৫ দিনের সম্পূর্ণ ফ্রি ট্রায়াল!</strong></p>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-          <input type="text" id="signup-name" class="saas-input" placeholder="Full Name (যেমন: Anirban Mallick)">
-          <input type="email" id="signup-email" class="saas-input" placeholder="Email address (যেমন: name@gmail.com)">
-          <input type="password" id="signup-pass" class="saas-input" placeholder="New Password (কমপক্ষে ৬ অক্ষর)">
-          <button class="download-btn" style="width: 100%; font-size: 15.5px; padding: 12px;" onclick="handleSignupSubmit()">Sign Up & Start 15 Days Free</button>
-        </div>
-
-        <div style="display: flex; align-items: center; gap: 10px; margin: 18px 0;">
-          <div style="flex: 1; height: 1px; background: var(--border);"></div>
-          <span style="font-size: 12px; color: var(--text-secondary);">Already have an account?</span>
-          <div style="flex: 1; height: 1px; background: var(--border);"></div>
-        </div>
-
-        <div style="text-align: center;">
-          <button class="control-btn" style="width: 85%;" onclick="switchAuthMode('login')">🔐 Back to Log In</button>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- Payment Modal -->
-  <div id="payment-modal" class="modal-overlay" style="display: none;" onclick="if(event.target.id==='payment-modal') this.style.display='none'">
-    <div class="modal-box" style="max-width: 500px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <h3>👑 Upgrade to SkillSphere Pro</h3>
-        <button class="control-btn" onclick="document.getElementById('payment-modal').style.display='none'">✖</button>
-      </div>
-      
-      <div class="payment-methods-badges">
-        <span class="pay-badge" style="background: #e2136e;">🩷 bKash</span>
-        <span class="pay-badge" style="background: #f6921e;">🧡 Nagad</span>
-      </div>
-
-      <div class="payment-info-card">
-        <p style="font-weight: bold; font-size: 16px; color: #10b981; text-align: center;">🌟 Unlimited Pro Access: ৳499 BDT ($5 USD)</p>
-        <ul style="font-size: 13px; margin: 8px 0 12px 18px; line-height: 1.6;">
-          <li>✅ Unlimited AI Skill Mentor Lessons</li>
-          <li>✅ Unlimited AI Video & Slideshow Exports</li>
-          <li>✅ Unlimited Watermark-Free AI Images</li>
-          <li>✅ All Pro CV Themes & Priority Support</li>
-        </ul>
-        <div style="background: var(--card-bg); padding: 12px; border-radius: 8px; border: 1px dashed var(--accent); font-size: 14px; line-height: 1.8;">
-          <p><strong>🩷 bKash (Send Money):</strong> <span style="color: #e2136e; font-weight: 800; font-size: 16px;">01954534998</span></p>
-          <p><strong>🧡 Nagad (Send Money):</strong> <span style="color: #f6921e; font-weight: 800; font-size: 16px;">01953679596</span></p>
-          <p style="font-size: 12px; color: var(--text-secondary); margin-top: 4px;">টাকা পাঠানোর পর নিচের ফর্মে আপনার নম্বর ও Transaction ID (TrxID) দিয়ে সাবমিট করুন:</p>
-        </div>
-      </div>
-
-      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px;">
-        <select id="pay-method" class="format-select">
-          <option value="bKash">🩷 bKash (01954534998)</option>
-          <option value="Nagad">🧡 Nagad (01953679596)</option>
-        </select>
-        <input type="text" id="pay-sender" class="saas-input" placeholder="Your Payment Number (যেমন: 018XXXXXXXX)">
-        <input type="text" id="pay-trxid" class="saas-input" placeholder="Transaction ID / TrxID (যেমন: 9H7K2L8P)">
-        <button class="download-btn" onclick="submitPaymentUpgrade()">✅ Verify & Activate Pro</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase Compat SDKs -->
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
   <script src="script.js"></script>
-
 </body>
 </html>
