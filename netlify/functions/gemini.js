@@ -16,19 +16,21 @@ exports.handler = async function (event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const promptText = body.prompt || body.topic || "";
+    const apiKey = process.env.GEMINI_API_KEY || process.env.geminiapikey;
 
-    if (!promptText) {
-      return { statusCode: 400, headers, body: JSON.stringify({ error: "No prompt provided" }) };
-    }
-
-    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return { statusCode: 500, headers, body: JSON.stringify({ error: "GEMINI_API_KEY missing in Netlify" }) };
+      return {
+        statusCode: 500,
+        headers,
+        body: JSON.stringify({ error: "API Key missing in Netlify!" }),
+      };
     }
 
-    const apiUrl = `https://googleapis.com{apiKey}`;
+    const host = "googleapis.com";
+    const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+    const fullUrl = "https://" + host + path + "?key=" + apiKey.trim();
 
-    const response = await fetch(apiUrl, {
+    const response = await fetch(fullUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -55,7 +57,7 @@ exports.handler = async function (event) {
     return {
       statusCode: 500,
       headers,
-      body: JSON.stringify({ error: "Server Error", message: err.message }),
+      body: JSON.stringify({ error: err.message }),
     };
   }
 };
