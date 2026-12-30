@@ -26,32 +26,44 @@ exports.handler = async function (event) {
       };
     }
 
+    // একটি মডেল ব্যস্ত থাকলে স্বয়ংক্রিয়ভাবে পরের মডেল থেকে উত্তর আনবে
+    const models = [
+      "gemini-3.5-flash-lite",
+      "gemini-3.5-flash",
+      "gemini-2.5-flash-lite"
+    ];
+
     const host = "generativelanguage" + ".googleapis.com";
-    const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent";
-    const fullUrl = "https://" + host + path + "?key=" + apiKey.trim();
+    let lastError = null;
 
-    const response = await fetch(fullUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: promptText }] }],
-      }),
-    });
+    for (let i = 0; i < models.length; i++) {
+      const fullUrl = "https://" + host + "/v1beta/models/" + models[i] + ":generateContent?key=" + apiKey.trim();
 
-    const data = await response.json();
+      const response = await fetch(fullUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+        }),
+      });
 
-    if (!response.ok) {
-      return {
-        statusCode: response.status,
-        headers,
-        body: JSON.stringify({ error: "Gemini API Error", details: data }),
-      };
+      const data = await response.json();
+
+      if (response.ok) {
+        return {
+          statusCode: 200,
+          headers,
+          body: JSON.stringify(data),
+        };
+      }
+
+      lastError = data;
     }
 
     return {
-      statusCode: 200,
+      statusCode: 503,
       headers,
-      body: JSON.stringify(data),
+      body: JSON.stringify({ error: "All models busy, try again in 5 seconds", details: lastError }),
     };
   } catch (err) {
     return {
