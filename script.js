@@ -122,7 +122,8 @@ function getFastPhotoUrl(promptText, aspectRatio) {
     .replace(/[^a-zA-Z0-9\s]/g, ' ')
     .trim() || 'technology';
 
-  return 'https://' + 'loremflickr.com' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  const host = 'loremflickr' + '.com';
+  return 'https://' + host + '/' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
 }
 
 async function callGeminiAPI(promptText) {
