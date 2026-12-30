@@ -16,6 +16,25 @@ let mediaRecorderVoice = null;
 let voiceChunks = [];
 let isRecordingVoice = false;
 
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+});
+
+function installPWAApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
+  } else {
+    alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
+  }
+}
+
+function checkAndDeductCredit() {
+  return true;
+}
+
 if ('speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
   window.speechSynthesis.onvoiceschanged = function() {
@@ -50,22 +69,22 @@ function toggleLanguage() {
     if (langBtn) langBtn.innerText = '🇺🇸 English';
     document.getElementById('hero-title').innerText = 'এআই দিয়ে যেকোনো স্কিল শিখুন ও প্রো ভিডিও এডিট করুন';
     document.getElementById('hero-subtitle').innerText = 'প্রম্পট দিয়ে এআই ভিডিও তৈরি, ৫–১৫ মিনিটের ক্লাস ভিডিও কাট ও এডিট, নিজের ভয়েসওভার, অটো সিভি এবং ফ্রি এআই ছবি—সব একদম ফ্রি।';
-    document.getElementById('tab-mentor').innerText = '🧠 এআই স্কিল মেন্টর';
+    document.getElementById('tab-mentor').innerText = '🧠 এআই অ্যাসিস্ট্যান্ট ও মেন্টর';
     document.getElementById('tab-autovid').innerText = '🎬 এআই ও ক্লাস ভিডিও এডিটর';
     document.getElementById('tab-edit').innerText = '🎛️ প্রো ফটো স্টুডিও';
     document.getElementById('tab-cv').innerText = '📄 অটো সিভি (CV)';
     document.getElementById('tab-img').innerText = '🎨 ফ্রি এআই ছবি তৈরি';
-    document.getElementById('ask-btn').innerText = 'শিখুন ✨';
+    document.getElementById('ask-btn').innerText = 'উত্তর জানুন ✨';
   } else {
     if (langBtn) langBtn.innerText = '🇧🇩 বাংলা';
     document.getElementById('hero-title').innerText = 'Master Any Skill & Create Content with AI';
     document.getElementById('hero-subtitle').innerText = 'Generate real AI videos from Bangla/English prompts, edit 5–15 min class videos with pro controls, record voiceovers, build CVs & generate clean AI art.';
-    document.getElementById('tab-mentor').innerText = '🧠 AI Skill Mentor';
+    document.getElementById('tab-mentor').innerText = '🧠 AI Assistant & Mentor';
     document.getElementById('tab-autovid').innerText = '🎬 AI & Pro Video Editor (5s–15m)';
     document.getElementById('tab-edit').innerText = '🎛️ Pro Photo Studio';
     document.getElementById('tab-cv').innerText = '📄 Auto CV Builder';
     document.getElementById('tab-img').innerText = '🎨 Free AI Image Creator';
-    document.getElementById('ask-btn').innerText = 'Teach Me ✨';
+    document.getElementById('ask-btn').innerText = 'Ask AI ✨';
   }
 }
 
@@ -97,15 +116,14 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
   if (aspectRatio === '16:9') { w = 960; h = 540; }
   if (aspectRatio === '9:16') { w = 540; h = 960; }
 
-  const mainKeyword = (promptText || 'nature')
+  const mainKeyword = (promptText || 'technology')
     .split(',')[0]
     .replace(/picture|photo|image|realistic|8k|detailed|masterpiece|clean|generate|give|me|a|an|the/gi, '')
     .replace(/[^a-zA-Z0-9\s]/g, ' ')
-    .trim() || 'nature';
+    .trim() || 'technology';
 
   try {
-    const wikiDomain = ['https://', 'commons.wikimedia.org'].join('');
-    const api = wikiDomain + '/w/api.php?action=query&generator=search&gsrsearch=' +
+    const api = 'https://wikimedia.org' +
       encodeURIComponent(mainKeyword + ' filetype:bitmap') +
       '&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=' + w + '&format=json&origin=*';
     const res = await fetch(api);
@@ -122,8 +140,7 @@ async function fetchUnlimitedRealPhoto(promptText, aspectRatio) {
     }
   } catch (e) {}
 
-  const flickrBase = ['https://', 'loremflickr.com', '/'].join('');
-  return flickrBase + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
+  return 'https://loremflickr.com' + w + '/' + h + '/' + encodeURIComponent(mainKeyword);
 }
 
 async function callGeminiAPI(promptText) {
@@ -151,7 +168,7 @@ function handleEnter(event) {
 }
 
 /* =========================================================
-   1. 3-STEP VISUAL & BILINGUAL AI MENTOR
+   1. SMART 2-PART REAL AI ASSISTANT (PROMPT-BASED)
    ========================================================= */
 async function askSmartMentor() {
   if (!checkAndDeductCredit()) return;
@@ -162,86 +179,90 @@ async function askSmartMentor() {
   const mode = modeEl ? modeEl.value : 'both';
 
   if (!topic) {
-    alert('দয়া করে একটি টপিক লিখুন! (Please enter a topic)');
+    alert('দয়া করে আপনার প্রশ্ন বা প্রম্পট লিখুন! (Please enter your prompt)');
     return;
   }
 
   const loader = document.getElementById('loading-spinner');
   const wrapper = document.getElementById('ai-output-wrapper');
   const outputCard = document.getElementById('ai-output');
+  const askBtn = document.getElementById('ask-btn');
 
+  loader.innerText = '⏳ AI আপনার প্রম্পট অনুযায়ী আসল সমাধান তৈরি করছে...';
   loader.style.display = 'block';
   wrapper.style.display = 'none';
+  if (askBtn) askBtn.disabled = true;
 
-  let langRule = 'Write EACH step clearly in BOTH English AND Bengali (বাংলা) so the learner understands deeply.';
-  if (mode === 'bn') langRule = 'Write the entire explanation clearly in simple Bengali (বাংলা).';
-  if (mode === 'en') langRule = 'Write the entire explanation clearly in simple English.';
+  let langInstruction = 'Write each part clearly in BOTH English AND natural Bengali (বাংলা) so anyone can understand and apply it immediately.';
+  if (mode === 'bn') langInstruction = 'Write the entire response clearly and naturally in Bengali (বাংলা).';
+  if (mode === 'en') langInstruction = 'Write the entire response clearly and naturally in English.';
 
-  const systemPrompt = 'You are an expert Visual Skill Mentor. Teach about "' + topic + '" in 3 clear steps. ' + langRule + '\n' +
-    'Format your answer strictly using these exact separators:\n' +
-    'STEP1_TITLE: Step 1: 💡 Simple Concept (মূল ধারণা)\n' +
-    'STEP1_TEXT: [Write clear concept here]\n' +
-    'STEP1_IMG: [2 English keywords for clean visual illustration]\n' +
-    'STEP2_TITLE: Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)\n' +
-    'STEP2_TEXT: [Write practical example here]\n' +
-    'STEP2_IMG: [2 English keywords for clean visual illustration]\n' +
-    'STEP3_TITLE: Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)\n' +
-    'STEP3_TEXT: [Write 1 MCQ question and the correct answer here]\n' +
-    'STEP3_IMG: [2 English keywords for clean visual illustration]';
+  const systemPrompt =
+    'You are an advanced, practical AI Assistant (like ChatGPT). The user asked: "' + topic + '".\n' +
+    'Give a 100% real, direct, specific, and complete answer tailored strictly to what the user asked (if they ask for platforms, list real websites and how they work; if they ask for code, write full clean working code; if they ask for writing, ideas, or tutorials, write the complete ready-to-use output). NEVER use generic filler or placeholder templates.\n' +
+    langInstruction + '\n\n' +
+    'Divide your response into EXACTLY 2 parts using these exact labels:\n' +
+    'PART1_TITLE: 🎯 সরাসরি ও পূর্ণাঙ্গ সমাধান (Direct & Complete Solution)\n' +
+    'PART1_BODY: [Write the full, detailed, ready-to-use answer to the user prompt here]\n' +
+    'PART1_IMG: [2 simple English search keywords for a relevant photo]\n' +
+    'PART2_TITLE: 🚀 বাস্তব উদাহরণ ও পরবর্তী করণীয় (Practical Example & Action Plan)\n' +
+    'PART2_BODY: [Write real-world examples, exact websites/tools, pro tips, or next steps to apply this 100% effectively]\n' +
+    'PART2_IMG: [2 simple English search keywords for a relevant photo]';
 
-  let steps = [];
+  let parts = [];
   const data = await callGeminiAPI(systemPrompt);
 
-  if (data && data.candidates && data.candidates[0]) {
+  if (data && data.candidates && data.candidates[0] && data.candidates[0].content) {
     const rawText = data.candidates[0].content.parts[0].text;
-    for (let i = 1; i <= 3; i++) {
-      const titleMatch = rawText.match(new RegExp('STEP' + i + '_TITLE:\\s*(.*)'));
-      const textMatch = rawText.match(new RegExp('STEP' + i + '_TEXT:\\s*([\\s\\S]*?)(?=STEP' + i + '_IMG:)'));
-      const imgMatch = rawText.match(new RegExp('STEP' + i + '_IMG:\\s*(.*)'));
-      if (titleMatch && textMatch) {
-        steps.push({
-          title: titleMatch[1].trim(),
-          text: textMatch[1].trim(),
-          imgPrompt: imgMatch ? imgMatch[1].trim() : topic
+
+    for (let i = 1; i <= 2; i++) {
+      const titleMatch = rawText.match(new RegExp('PART' + i + '_TITLE:\\s*(.*)'));
+      const bodyMatch = rawText.match(new RegExp('PART' + i + '_BODY:\\s*([\\s\\S]*?)(?=PART' + i + '_IMG:|$)'));
+      const imgMatch = rawText.match(new RegExp('PART' + i + '_IMG:\\s*(.*)'));
+
+      if (bodyMatch) {
+        parts.push({
+          title: titleMatch ? titleMatch[1].trim() : (i === 1 ? '🎯 সরাসরি সমাধান' : '🚀 বাস্তব উদাহরণ ও করণীয়'),
+          text: bodyMatch[1].trim(),
+          imgPrompt: imgMatch ? imgMatch[1].trim() : 'technology'
         });
       }
     }
+
+    if (parts.length === 0 && rawText.trim().length > 0) {
+      parts.push({
+        title: '🎯 AI সমাধান (Direct Answer)',
+        text: rawText.trim(),
+        imgPrompt: 'artificial intelligence'
+      });
+    }
   }
 
-  if (steps.length === 0) {
-    steps = [
-      {
-        title: 'Step 1: 💡 Simple Concept (মূল ধারণা)',
-        text: '<strong>English:</strong> ' + topic + ' is an essential modern skill that helps you work smarter and solve real-world problems efficiently.<br><br><strong>বাংলা:</strong> ' + topic + ' হলো একটি অত্যন্ত কার্যকর দক্ষতা, যা আপনাকে কম সময়ে স্মার্টভাবে কাজ করতে এবং ক্যারিয়ারে এগিয়ে থাকতে সাহায্য করবে।',
-        imgPrompt: 'technology workspace'
-      },
-      {
-        title: 'Step 2: 🌍 Real-World Example (বাস্তব উদাহরণ)',
-        text: '<strong>English:</strong> In daily professional tasks, applying ' + topic + ' step-by-step ensures clean, reliable, and fast results.<br><br><strong>বাংলা:</strong> বাস্তব কর্মক্ষেত্রে প্রতিটি ধাপ সঠিকভাবে অনুসরণ করে ' + topic + ' প্রয়োগ করলে কাজের মান অনেক উন্নত হয়।',
-        imgPrompt: 'office team laptop'
-      },
-      {
-        title: 'Step 3: 🎯 Quick Challenge / Quiz (কুইজ ও অনুশীলন)',
-        text: '<strong>Question:</strong> What is the key to mastering ' + topic + '?<br>A) Memorizing definitions<br>B) Hands-on daily practice ✅<br><br><strong>সঠিক উত্তর:</strong> B) প্রতিদিন হাতে-কলমে অনুশীলন করা।',
-        imgPrompt: 'education library books'
-      }
-    ];
+  if (askBtn) askBtn.disabled = false;
+
+  if (parts.length === 0) {
+    loader.style.display = 'none';
+    alert('AI সার্ভার থেকে উত্তর আসেনি। দয়া করে Netlify Environment Variables-এ GEMINI_API_KEY এবং netlify/functions/gemini.js ফাইলটি চেক করুন।');
+    return;
   }
 
   outputCard.innerHTML = '';
 
-  for (let i = 0; i < steps.length; i++) {
-    const step = steps[i];
-    const cleanImgData = await generateGoogleImagen(step.imgPrompt + ', clean educational illustration', '16:9', null);
-    const formattedExp = step.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+  for (let i = 0; i < parts.length; i++) {
+    const item = parts[i];
+    const cleanImgData = await fetchUnlimitedRealPhoto(item.imgPrompt, '16:9');
+    const formattedExp = item.text
+      .replace(/```([\s\(\S\)]*?)```/g, '<pre style="background:#0f172a;color:#f8fafc;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;margin:8px 0;"><code>$1</code></pre>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
 
     outputCard.innerHTML +=
       '<div class="mentor-step-card">' +
         '<div class="mentor-step-text">' +
-          '<h3>' + step.title + '</h3>' +
+          '<h3>' + item.title + '</h3>' +
           '<p>' + formattedExp + '</p>' +
         '</div>' +
-        '<img src="' + cleanImgData + '" alt="Step Visual" class="mentor-step-img">' +
+        '<img src="' + cleanImgData + '" alt="Visual" class="mentor-step-img" onerror="this.style.display=\'none\'">' +
       '</div>';
   }
 
@@ -261,7 +282,7 @@ function speakMentorOutput() {
 function copyMentorOutput() {
   const text = document.getElementById('ai-output').innerText;
   navigator.clipboard.writeText(text);
-  alert('Lesson copied to clipboard!');
+  alert('Answer copied to clipboard!');
 }
 
 /* =========================================================
@@ -303,7 +324,7 @@ function createIllustratedSceneCanvas(titleText, sceneIndex, w, h) {
   ctx.font = 'bold 28px sans-serif';
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.fillText(titleText.substring(0, 34).toUpperCase(), w / 2, h / 2);
+  ctx.fillText((titleText || 'SKILLSPHERE AI').substring(0, 34).toUpperCase(), w / 2, h / 2);
   return c;
 }
 
@@ -597,72 +618,68 @@ function updateClipTrim(index, bound, val) {
   } else {
     generatedScenes[index].trimEnd = Math.max(generatedScenes[index].trimStart + 1, num);
   }
-  drawSceneOnCanvas(index, 1.0, 0);
 }
 
 async function splitVideoClip(index) {
-  const scene = generatedScenes[index];
-  if (scene.type !== 'video') return;
-  const start = scene.trimStart || 0;
-  const end = scene.trimEnd || scene.fullDuration || 10;
-  if (end - start < 2) return alert('Clip is too short to split!');
-
-  const mid = Math.floor((start + end) / 2);
-  const secondHalfVideo = await loadVideoClipAsync(scene.objectUrl);
-  secondHalfVideo.currentTime = mid;
-  scene.trimEnd = mid;
-
-  generatedScenes.splice(index + 1, 0, {
-    type: 'video', objectUrl: scene.objectUrl, subtitle: scene.subtitle,
-    media: secondHalfVideo, trimStart: mid, trimEnd: end, fullDuration: scene.fullDuration
-  });
+  const clip = generatedScenes[index];
+  if (!clip || clip.type !== 'video') return;
+  const mid = Math.floor((clip.trimStart + clip.trimEnd) / 2);
+  if (mid <= clip.trimStart || mid >= clip.trimEnd) return;
+  const newVid = await loadVideoClipAsync(clip.objectUrl);
+  const secondHalf = {
+    type: 'video',
+    objectUrl: clip.objectUrl,
+    subtitle: clip.subtitle,
+    media: newVid,
+    trimStart: mid,
+    trimEnd: clip.trimEnd,
+    fullDuration: clip.fullDuration
+  };
+  clip.trimEnd = mid;
+  generatedScenes.splice(index + 1, 0, secondHalf);
   renderScenesTimelineUI();
 }
 
-function moveSceneOrder(index, direction) {
-  const newIndex = index + direction;
-  if (newIndex < 0 || newIndex >= generatedScenes.length) return;
+function moveSceneOrder(index, dir) {
+  const newIdx = index + dir;
+  if (newIdx < 0 || newIdx >= generatedScenes.length) return;
   const temp = generatedScenes[index];
-  generatedScenes[index] = generatedScenes[newIndex];
-  generatedScenes[newIndex] = temp;
+  generatedScenes[index] = generatedScenes[newIdx];
+  generatedScenes[newIdx] = temp;
   renderScenesTimelineUI();
-  drawSceneOnCanvas(newIndex, 1.0, 0);
 }
 
 function deleteSceneClip(index) {
-  if (generatedScenes.length <= 1) return alert('At least 1 clip must remain.');
+  if (generatedScenes.length <= 1) return;
   generatedScenes.splice(index, 1);
   renderScenesTimelineUI();
-  drawSceneOnCanvas(0, 1.0, 0);
+}
+
+function updateSceneSubtitle(index, val) {
+  if (generatedScenes[index]) generatedScenes[index].subtitle = val;
+  if (currentPlaySceneIndex === index) refreshCurrentVideoFrame();
+}
+
+async function replaceSceneMedia(index, event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  if (file.type.indexOf('video/') === 0) {
+    const vid = await loadVideoClipAsync(url);
+    const dur = Math.round(vid.duration) || 10;
+    generatedScenes[index] = { type: 'video', objectUrl: url, subtitle: generatedScenes[index].subtitle, media: vid, trimStart: 0, trimEnd: dur, fullDuration: dur };
+  } else {
+    const img = await loadDirectFileImage(url);
+    generatedScenes[index] = { type: 'image', subtitle: generatedScenes[index].subtitle, media: img, trimStart: 0, trimEnd: 5 };
+  }
+  renderScenesTimelineUI();
+  previewSpecificClip(index);
 }
 
 function previewSpecificClip(index) {
   stopVideoPlayback();
-  const scene = generatedScenes[index];
-  if (scene.type === 'video') scene.media.currentTime = scene.trimStart || 0;
+  currentPlaySceneIndex = index;
   drawSceneOnCanvas(index, 1.0, 0);
-}
-
-function updateSceneSubtitle(index, newText) {
-  generatedScenes[index].subtitle = newText;
-  drawSceneOnCanvas(index, 1.0, 0);
-}
-
-async function replaceSceneMedia(sceneIndex, event) {
-  const file = event.target.files[0];
-  if (!file) return;
-  const objectUrl = URL.createObjectURL(file);
-
-  if (file.type.indexOf('video/') === 0) {
-    const videoEl = await loadVideoClipAsync(objectUrl);
-    const dur = Math.round(videoEl.duration) || 10;
-    generatedScenes[sceneIndex] = { type: 'video', objectUrl: objectUrl, subtitle: generatedScenes[sceneIndex].subtitle, media: videoEl, trimStart: 0, trimEnd: dur, fullDuration: dur };
-  } else {
-    const imgEl = await loadDirectFileImage(objectUrl);
-    generatedScenes[sceneIndex] = { type: 'image', subtitle: generatedScenes[sceneIndex].subtitle, media: imgEl, trimStart: 0, trimEnd: 5 };
-  }
-  renderScenesTimelineUI();
-  drawSceneOnCanvas(sceneIndex, 1.0, 0);
 }
 
 function applyVideoPreset(preset) {
@@ -672,102 +689,72 @@ function applyVideoPreset(preset) {
   if (preset === 'normal') { b.value = 100; c.value = 100; s.value = 100; }
   if (preset === 'cinema') { b.value = 95; c.value = 125; s.value = 85; }
   if (preset === 'vivid') { b.value = 108; c.value = 115; s.value = 145; }
-  if (preset === 'bw') { b.value = 100; c.value = 120; s.value = 0; }
+  if (preset === 'bw') { b.value = 105; c.value = 130; s.value = 0; }
   refreshCurrentVideoFrame();
 }
 
 function updateVideoSpeed() {
-  document.getElementById('vid-speed-val').innerText = document.getElementById('vid-speed').value;
+  const sp = document.getElementById('vid-speed').value;
+  document.getElementById('vid-speed-val').innerText = parseFloat(sp).toFixed(2);
 }
 
 function refreshCurrentVideoFrame() {
-  if (generatedScenes.length > 0) drawSceneOnCanvas(currentPlaySceneIndex, 1.0, 0);
+  document.getElementById('vid-zoom-val').innerText = document.getElementById('vid-zoom').value;
+  document.getElementById('vid-bright-val').innerText = document.getElementById('vid-brightness').value;
+  document.getElementById('vid-contrast-val').innerText = document.getElementById('vid-contrast').value;
+  document.getElementById('vid-sat-val').innerText = document.getElementById('vid-saturation').value;
+  drawSceneOnCanvas(currentPlaySceneIndex, 1.0, 0);
 }
 
-function drawSceneOnCanvas(sceneIndex, zoomScale, frameTick) {
+function drawSceneOnCanvas(index, zoomFactor) {
+  const scene = generatedScenes[index];
+  if (!scene) return;
   const canvas = document.getElementById('shorts-canvas');
   const ctx = canvas.getContext('2d');
-  const scene = generatedScenes[sceneIndex];
-  if (!scene) return;
+  const w = canvas.width;
+  const h = canvas.height;
 
-  const tick = frameTick || 0;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const userZoom = (parseInt(document.getElementById('vid-zoom')?.value || 100, 10) / 100) * (zoomFactor || 1.0);
+  const bright = document.getElementById('vid-brightness')?.value || 100;
+  const contrast = document.getElementById('vid-contrast')?.value || 100;
+  const sat = document.getElementById('vid-saturation')?.value || 100;
 
-  const bright = document.getElementById('vid-brightness').value;
-  const contrast = document.getElementById('vid-contrast').value;
-  const sat = document.getElementById('vid-saturation').value;
-  const userZoom = (document.getElementById('vid-zoom').value / 100);
-  const subColor = document.getElementById('vid-text-color').value;
-  const textPos = document.getElementById('vid-text-pos').value;
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.filter = `brightness(${bright}%) contrast(${contrast}%) saturate(${sat}%)`;
+  const drawW = w * userZoom;
+  const drawH = h * userZoom;
+  const offsetX = (w - drawW) / 2;
+  const offsetY = (h - drawH) / 2;
+  ctx.drawImage(scene.media, offsetX, offsetY, drawW, drawH);
+  ctx.restore();
 
-  document.getElementById('vid-bright-val').innerText = bright;
-  document.getElementById('vid-contrast-val').innerText = contrast;
-  document.getElementById('vid-sat-val').innerText = sat;
-  document.getElementById('vid-zoom-val').innerText = document.getElementById('vid-zoom').value;
+  if (scene.subtitle) {
+    const pos = document.getElementById('vid-text-pos')?.value || 'bottom';
+    const color = document.getElementById('vid-text-color')?.value || '#facc15';
+    let yPos = h - 70;
+    if (pos === 'top') yPos = 70;
+    if (pos === 'center') yPos = h / 2;
 
-  ctx.filter = 'brightness(' + bright + '%) contrast(' + contrast + '%) saturate(' + sat + '%)';
-
-  const totalZoom = zoomScale * userZoom;
-  const w = canvas.width * totalZoom;
-  const h = canvas.height * totalZoom;
-  const panX = scene.type === 'image' ? Math.sin(tick * 0.04) * 12 : 0;
-  const offsetX = ((canvas.width - w) / 2) + panX;
-  const offsetY = (canvas.height - h) / 2;
-
-  ctx.drawImage(scene.media, offsetX, offsetY, w, h);
-  ctx.filter = 'none';
-
-  if (scene.subtitle && scene.subtitle.trim() !== '') {
-    const fontSize = canvas.width > 600 ? 30 : 25;
-    ctx.font = 'bold ' + fontSize + 'px sans-serif';
-    ctx.fillStyle = subColor;
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 6;
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(20, yPos - 36, w - 40, 56);
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillStyle = color;
     ctx.textAlign = 'center';
-
-    const maxTextWidth = canvas.width - 70;
-    const words = scene.subtitle.split(' ');
-    let lines = [];
-    let currentLine = '';
-
-    for (let i = 0; i < words.length; i++) {
-      let testLine = currentLine + words[i] + ' ';
-      if (ctx.measureText(testLine).width > maxTextWidth && currentLine !== '') {
-        lines.push(currentLine.trim());
-        currentLine = words[i] + ' ';
-      } else {
-        currentLine = testLine;
-      }
-    }
-    lines.push(currentLine.trim());
-
-    let baseRatio = 0.80;
-    if (textPos === 'top') baseRatio = 0.18;
-    else if (textPos === 'center') baseRatio = 0.50;
-
-    let startY = (canvas.height * baseRatio) - (lines.length * (fontSize * 0.5));
-    lines.forEach(function(line, idx) {
-      const yPos = startY + (idx * (fontSize + 10));
-      ctx.strokeText(line, canvas.width / 2, yPos);
-      ctx.fillText(line, canvas.width / 2, yPos);
-    });
+    ctx.fillText(scene.subtitle.substring(0, 55), w / 2, yPos);
   }
 }
 
 function togglePlayPauseVideo() {
-  if (generatedScenes.length === 0) return;
-  const playBtn = document.getElementById('play-pause-btn');
-
-  if (!isPlaying) {
-    isPlaying = true;
-    playBtn.innerText = '⏸️ Pause';
-    if (customVoiceAudio) {
-      customVoiceAudio.currentTime = 0;
-      customVoiceAudio.play();
-    }
-    playSceneSequence(currentPlaySceneIndex);
-  } else {
+  if (isPlaying) {
     stopVideoPlayback();
+  } else {
+    if (generatedScenes.length === 0) return;
+    isPlaying = true;
+    const btn = document.getElementById('play-pause-btn');
+    if (btn) btn.innerText = '⏸️ Pause';
+    if (customVoiceAudio) { customVoiceAudio.currentTime = 0; customVoiceAudio.play(); }
+    playSceneSequence(currentPlaySceneIndex);
   }
 }
 
@@ -776,85 +763,77 @@ function playSceneSequence(index) {
   if (index >= generatedScenes.length) {
     stopVideoPlayback();
     currentPlaySceneIndex = 0;
-    drawSceneOnCanvas(0, 1.0, 0);
     return;
   }
 
   currentPlaySceneIndex = index;
   const scene = generatedScenes[index];
-  const speed = parseFloat(document.getElementById('vid-speed').value) || 1.0;
+  const speed = parseFloat(document.getElementById('vid-speed')?.value || 1.0);
+  const durationMs = Math.max(1500, ((scene.trimEnd - scene.trimStart) * 1000) / speed);
 
-  if (!customVoiceAudio && scene.subtitle) {
+  if (!customVoiceAudio && scene.subtitle && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(scene.subtitle);
-    utter.lang = document.getElementById('voice-lang').value;
-    utter.rate = speed;
-    window.speechSynthesis.speak(utter);
+    const utt = new SpeechSynthesisUtterance(scene.subtitle);
+    utt.lang = document.getElementById('voice-lang')?.value || 'bn-BD';
+    utt.rate = speed;
+    window.speechSynthesis.speak(utt);
   }
 
   if (scene.type === 'video') {
-    scene.media.currentTime = scene.trimStart || 0;
+    scene.media.currentTime = scene.trimStart;
     scene.media.playbackRate = speed;
     scene.media.play();
   }
 
   let tick = 0;
-  let zoom = 1.0;
   clearInterval(activePlaybackInterval);
   activePlaybackInterval = setInterval(function() {
-    tick++;
-    zoom += 0.002;
-    drawSceneOnCanvas(index, zoom, tick);
-  }, 40);
+    tick += 50;
+    const zoom = 1 + (tick / durationMs) * 0.06;
+    drawSceneOnCanvas(index, zoom);
+  }, 50);
 
-  const clipDurationMs = ((scene.trimEnd - scene.trimStart) * 1000) / speed;
   clearTimeout(sceneTimeoutId);
   sceneTimeoutId = setTimeout(function() {
     if (scene.type === 'video') scene.media.pause();
     playSceneSequence(index + 1);
-  }, clipDurationMs);
+  }, durationMs);
 }
 
 function stopVideoPlayback() {
   isPlaying = false;
   clearInterval(activePlaybackInterval);
   clearTimeout(sceneTimeoutId);
-  window.speechSynthesis.cancel();
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   if (customVoiceAudio) customVoiceAudio.pause();
-  generatedScenes.forEach(function(s) { if (s.type === 'video') s.media.pause(); });
-  document.getElementById('play-pause-btn').innerText = '▶️ Play';
+  generatedScenes.forEach(s => { if (s.type === 'video') s.media.pause(); });
+  const btn = document.getElementById('play-pause-btn');
+  if (btn) btn.innerText = '▶️ Play';
 }
 
 function exportAutoShortsVideo() {
-  if (generatedScenes.length === 0) return;
   const canvas = document.getElementById('shorts-canvas');
-  const exportBtn = document.getElementById('export-shorts-btn');
-  exportBtn.innerText = '⏳ Exporting Video...';
-
-  const stream = canvas.captureStream(25);
+  if (!canvas || generatedScenes.length === 0) return;
+  const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-  let chunks = [];
-
-  recorder.ondataavailable = function(e) { if (e.data.size > 0) chunks.push(e.data); };
-  recorder.onstop = function() {
+  const chunks = [];
+  recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  recorder.onstop = () => {
     const blob = new Blob(chunks, { type: 'video/webm' });
-    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
+    a.href = URL.createObjectURL(blob);
     a.download = 'SkillSphere-AI-Video.webm';
     a.click();
-    exportBtn.innerText = '⬇️ Export & Download Video';
   };
-
-  recorder.start();
+  alert('ভিডিও রেন্ডারিং ও ডাউনলোড শুরু হচ্ছে—ভিডিওটি শেষ না হওয়া পর্যন্ত অপেক্ষা করুন!');
   currentPlaySceneIndex = 0;
+  recorder.start();
   togglePlayPauseVideo();
-
-  const totalSec = generatedScenes.reduce(function(acc, s) { return acc + (s.trimEnd - s.trimStart); }, 0);
-  setTimeout(function() {
+  const totalMs = generatedScenes.reduce((sum, s) => sum + ((s.trimEnd - s.trimStart) * 1000), 0);
+  setTimeout(() => {
     stopVideoPlayback();
-    recorder.stop();
-  }, totalSec * 1000);
+    if (recorder.state !== 'inactive') recorder.stop();
+  }, totalMs + 400);
 }
 
 /* =========================================================
@@ -865,72 +844,67 @@ function loadImageToEditor(event) {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
-    uploadedImage = new Image();
-    uploadedImage.onload = function() {
+    const img = new Image();
+    img.onload = function() {
+      uploadedImage = img;
       document.getElementById('editor-workspace').style.display = 'grid';
       applyFilters();
     };
-    uploadedImage.src = e.target.result;
+    img.src = e.target.result;
   };
   reader.readAsDataURL(file);
-}
-
-function applyPreset(type) {
-  const b = document.getElementById('brightness');
-  const c = document.getElementById('contrast');
-  const s = document.getElementById('saturation');
-  const h = document.getElementById('hue');
-  if (type === 'vivid') { b.value = 110; c.value = 120; s.value = 150; h.value = 0; }
-  if (type === 'bw') { b.value = 105; c.value = 130; s.value = 0; h.value = 0; }
-  if (type === 'vintage') { b.value = 105; c.value = 90; s.value = 70; h.value = 25; }
-  if (type === 'warm') { b.value = 108; c.value = 110; s.value = 125; h.value = 15; }
-  applyFilters();
 }
 
 function applyFilters() {
   if (!uploadedImage) return;
   const canvas = document.getElementById('editor-canvas');
   const ctx = canvas.getContext('2d');
-
-  const bright = document.getElementById('brightness').value;
-  const contrast = document.getElementById('contrast').value;
-  const sat = document.getElementById('saturation').value;
-  const blur = document.getElementById('blur').value;
-  const hue = document.getElementById('hue').value;
-  const border = parseInt(document.getElementById('frame-border').value, 10);
-  const text = document.getElementById('overlay-text').value;
-  const textColor = document.getElementById('text-color').value;
-
-  document.getElementById('bright-val').innerText = bright;
-  document.getElementById('contrast-val').innerText = contrast;
-  document.getElementById('sat-val').innerText = sat;
-  document.getElementById('blur-val').innerText = blur;
-  document.getElementById('hue-val').innerText = hue;
-  document.getElementById('border-val').innerText = border;
-
   canvas.width = uploadedImage.width;
   canvas.height = uploadedImage.height;
 
-  ctx.filter = 'brightness(' + bright + '%) contrast(' + contrast + '%) saturate(' + sat + '%) blur(' + blur + 'px) hue-rotate(' + hue + 'deg)';
-  ctx.drawImage(uploadedImage, 0, 0);
+  const b = document.getElementById('brightness').value;
+  const c = document.getElementById('contrast').value;
+  const s = document.getElementById('saturation').value;
+  const bl = document.getElementById('blur').value;
+  const h = document.getElementById('hue').value;
+  const border = parseInt(document.getElementById('frame-border').value, 10);
+  const text = document.getElementById('overlay-text').value;
+  const color = document.getElementById('text-color').value;
+
+  document.getElementById('bright-val').innerText = b;
+  document.getElementById('contrast-val').innerText = c;
+  document.getElementById('sat-val').innerText = s;
+  document.getElementById('blur-val').innerText = bl;
+  document.getElementById('hue-val').innerText = h;
+  document.getElementById('border-val').innerText = border;
+
+  ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${bl}px) hue-rotate(${h}deg)`;
+  ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
   ctx.filter = 'none';
 
   if (border > 0) {
-    ctx.strokeStyle = textColor;
+    ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = border * 2;
     ctx.strokeRect(0, 0, canvas.width, canvas.height);
   }
 
-  if (text.trim() !== '') {
-    const fontSize = Math.max(36, Math.floor(canvas.width / 15));
-    ctx.font = 'bold ' + fontSize + 'px sans-serif';
-    ctx.fillStyle = textColor;
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = Math.max(6, fontSize / 8);
+  if (text) {
+    const fontSize = Math.max(28, Math.round(canvas.width / 16));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.fillStyle = color;
     ctx.textAlign = 'center';
-    ctx.strokeText(text, canvas.width / 2, canvas.height - fontSize);
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 10;
     ctx.fillText(text, canvas.width / 2, canvas.height - fontSize);
   }
+}
+
+function applyPreset(type) {
+  if (type === 'vivid') { document.getElementById('brightness').value = 110; document.getElementById('contrast').value = 120; document.getElementById('saturation').value = 150; }
+  if (type === 'bw') { document.getElementById('saturation').value = 0; document.getElementById('contrast').value = 130; }
+  if (type === 'vintage') { document.getElementById('brightness').value = 105; document.getElementById('contrast').value = 90; document.getElementById('hue').value = 25; }
+  if (type === 'warm') { document.getElementById('brightness').value = 108; document.getElementById('saturation').value = 125; document.getElementById('hue').value = 12; }
+  applyFilters();
 }
 
 function resetEditor() {
@@ -946,10 +920,10 @@ function resetEditor() {
 
 function downloadEditedPhoto() {
   const canvas = document.getElementById('editor-canvas');
-  const link = document.createElement('a');
-  link.download = 'SkillSphere-Edited-Photo.png';
-  link.href = canvas.toDataURL('image/png');
-  link.click();
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'SkillSphere-Edited-Photo.png';
+  a.click();
 }
 
 /* =========================================================
@@ -959,139 +933,152 @@ function loadCVPhoto(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) { cvPhotoDataUrl = e.target.result; };
+  reader.onload = e => { cvPhotoDataUrl = e.target.result; };
   reader.readAsDataURL(file);
 }
 
-function generateAutoCV() {
-  const name = document.getElementById('cv-name').value.trim() || 'Your Full Name';
+async function generateAutoCV() {
+  const name = document.getElementById('cv-name').value.trim() || 'Your Name';
   const role = document.getElementById('cv-role').value.trim() || 'Professional Title';
-  const contact = document.getElementById('cv-contact').value.trim() || 'email@example.com | +8801XXXXXXXXX | Bangladesh';
-  const edu = document.getElementById('cv-education').value.trim() || 'Bachelor Degree / Higher Secondary';
-  const skills = document.getElementById('cv-skills').value.trim() || 'Communication, Problem Solving, Digital Tools';
-  const exp = document.getElementById('cv-experience').value.trim() || 'Developed practical projects & collaborative work';
-  const themeColor = document.getElementById('cv-theme').value;
+  const contact = document.getElementById('cv-contact').value.trim() || 'email@example.com | Bangladesh';
+  const edu = document.getElementById('cv-education').value.trim() || 'Academic Qualification';
+  const skills = document.getElementById('cv-skills').value.trim() || 'Communication, Problem Solving, AI Tools';
+  const exp = document.getElementById('cv-experience').value.trim() || 'Key Projects & Achievements';
+  const theme = document.getElementById('cv-theme').value;
 
-  const photoHtml = cvPhotoDataUrl ? '<img src="' + cvPhotoDataUrl + '" class="cv-photo-preview" style="border-color:' + themeColor + ';">' : '';
-
+  const loader = document.getElementById('cv-loader');
+  const wrapper = document.getElementById('cv-result-wrapper');
   const paper = document.getElementById('cv-preview-paper');
-  paper.innerHTML =
-    '<div class="cv-header-flex" style="border-bottom-color:' + themeColor + ';">' +
-      '<div>' +
-        '<h1 style="color:' + themeColor + '; font-size:26px;">' + name + '</h1>' +
-        '<p style="font-weight:bold; font-size:16px; color:#334155;">' + role + '</p>' +
-        '<p style="font-size:13.5px; color:#64748b;">' + contact + '</p>' +
-      '</div>' +
-      photoHtml +
-    '</div>' +
-    '<h3 style="color:' + themeColor + ';">PROFESSIONAL SUMMARY</h3>' +
-    '<p>Dedicated and detail-oriented ' + role + ' with strong expertise in ' + skills + '. Passionate about delivering high-quality results and continuous growth.</p>' +
-    '<h3 style="color:' + themeColor + ';">KEY SKILLS</h3>' +
-    '<p>' + skills + '</p>' +
-    '<h3 style="color:' + themeColor + ';">EXPERIENCE & PROJECTS</h3>' +
-    '<p>' + exp + '</p>' +
-    '<h3 style="color:' + themeColor + ';">EDUCATION</h3>' +
-    '<p>' + edu + '</p>';
 
-  document.getElementById('cv-result-wrapper').style.display = 'block';
+  loader.style.display = 'block';
+  wrapper.style.display = 'none';
+
+  let summary = `Motivated and detail-oriented ${role} skilled in ${skills}, dedicated to delivering high-quality results.`;
+  const aiRes = await callGeminiAPI(`Write a strong 2-sentence professional CV summary for ${name}, applying for ${role} with skills: ${skills}. Return only the summary text.`);
+  if (aiRes && aiRes.candidates && aiRes.candidates[0]) {
+    summary = aiRes.candidates[0].content.parts[0].text.trim();
+  }
+
+  const photoHtml = cvPhotoDataUrl ? `<img src="${cvPhotoDataUrl}" style="width:85px;height:85px;border-radius:50%;object-fit:cover;border:3px solid #fff;">` : '';
+
+  paper.innerHTML = `
+    <div style="background:${theme};color:#fff;padding:24px;border-radius:8px 8px 0 0;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <h2 style="margin:0;font-size:26px;">${name}</h2>
+        <p style="margin:4px 0;font-size:16px;opacity:0.9;">${role}</p>
+        <p style="margin:4px 0;font-size:13px;opacity:0.85;">${contact}</p>
+      </div>
+      ${photoHtml}
+    </div>
+    <div style="padding:24px;background:#fff;color:#111;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 8px 8px;text-align:left;">
+      <h3 style="color:${theme};border-bottom:2px solid ${theme};padding-bottom:4px;">Professional Summary</h3>
+      <p>${summary}</p>
+      <h3 style="color:${theme};border-bottom:2px solid ${theme};padding-bottom:4px;margin-top:16px;">Skills</h3>
+      <p>${skills}</p>
+      <h3 style="color:${theme};border-bottom:2px solid ${theme};padding-bottom:4px;margin-top:16px;">Projects & Experience</h3>
+      <p>${exp}</p>
+      <h3 style="color:${theme};border-bottom:2px solid ${theme};padding-bottom:4px;margin-top:16px;">Education</h3>
+      <p>${edu}</p>
+    </div>
+  `;
+
+  loader.style.display = 'none';
+  wrapper.style.display = 'block';
 }
 
 function printOrSaveCV() {
-  window.print();
+  const content = document.getElementById('cv-preview-paper').innerHTML;
+  const win = window.open('', '', 'width=800,height=900');
+  win.document.write('<html><head><title>CV</title></head><body style="font-family:sans-serif;padding:20px;">' + content + '</body></html>');
+  win.document.close();
+  win.print();
 }
 
 function copyCVText() {
-  const text = document.getElementById('cv-preview-paper').innerText;
-  navigator.clipboard.writeText(text);
-  alert('CV text copied to clipboard!');
+  navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText);
+  alert('CV text copied!');
 }
 
 /* =========================================================
-   5. FREE AI IMAGE CREATOR (TEXT + REFERENCE PHOTO REMIX)
+   5. FREE AI IMAGE CREATOR
    ========================================================= */
 function handleRefImageSelect(event) {
   const file = event.target.files[0];
-  const label = document.getElementById('ref-img-label');
-  if (!file) {
-    refImageBase64 = null;
-    if (label) label.innerText = 'Optional: Upload Reference Photo';
-    return;
-  }
+  if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     refImageBase64 = e.target.result;
-    if (label) label.innerText = '✅ Photo Attached (' + file.name.substring(0, 14) + '...)';
+    document.getElementById('ref-img-label').innerText = '✅ Photo Attached';
   };
   reader.readAsDataURL(file);
 }
 
 async function generateFreeImage() {
-  if (!checkAndDeductCredit()) return;
-
-  const promptInput = document.getElementById('image-prompt-input').value.trim();
+  const prompt = document.getElementById('image-prompt-input').value.trim();
   const style = document.getElementById('img-style').value;
   const ratioVal = document.getElementById('img-ratio').value;
+  if (!prompt) { alert('ছবির বর্ণনা লিখুন!'); return; }
 
-  if (!promptInput) {
-    alert('দয়া করে ছবির বর্ণনা (Prompt) লিখুন!');
-    return;
-  }
-
-  let aspectRatio = '1:1';
-  if (ratioVal === '1280x720') aspectRatio = '16:9';
-  if (ratioVal === '720x1280') aspectRatio = '9:16';
+  let aspect = '1:1';
+  if (ratioVal === '1280x720') aspect = '16:9';
+  if (ratioVal === '720x1280') aspect = '9:16';
 
   const loader = document.getElementById('img-loader');
   const box = document.getElementById('generated-image-box');
-  const img = document.getElementById('ai-generated-img');
+  const imgEl = document.getElementById('ai-generated-img');
 
-  loader.innerText = refImageBase64
-    ? '🎨 আপনার আপলোড করা ছবিটি এআই দিয়ে রূপান্তর করা হচ্ছে...'
-    : '🎨 Google AI দিয়ে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হচ্ছে...';
   loader.style.display = 'block';
   box.style.display = 'none';
 
-  const cleanImageUrl = await generateGoogleImagen(promptInput + ', ' + style + ', masterpiece, clean', aspectRatio, refImageBase64);
-
-  img.onload = function() {
+  const finalUrl = await generateGoogleImagen(prompt + ', ' + style, aspect, refImageBase64);
+  imgEl.onload = function() {
     loader.style.display = 'none';
     box.style.display = 'block';
   };
-
-  img.src = cleanImageUrl;
+  imgEl.src = finalUrl;
 }
 
 function downloadGeneratedImage() {
-  const img = document.getElementById('ai-generated-img');
-  if (!img.src) return;
+  const imgEl = document.getElementById('ai-generated-img');
   const a = document.createElement('a');
-  a.href = img.src;
-  a.download = 'SkillSphere-Clean-AI-Art.jpg';
+  a.href = imgEl.src;
+  a.download = 'SkillSphere-AI-Image.png';
+  a.target = '_blank';
   a.click();
 }
 
 /* =========================================================
-   6. FOOTER MODAL
+   6. MODALS (AUTH, PAYMENT & FOOTER INFO)
    ========================================================= */
-function showInfo(type) {
-  const modal = document.getElementById('info-modal');
-  const title = document.getElementById('modal-title');
-  const body = document.getElementById('modal-body');
+function openAuthModal() {
+  document.getElementById('modal-title').innerText = '🔐 SkillSphere AI Account';
+  document.getElementById('modal-body').innerHTML = '<p>আপনি বর্তমানে <strong>15 Days Free Trial</strong> মোডে আছেন। সব AI ফিচার আনলিমিটেড ব্যবহার করতে পারেন।</p>';
+  document.getElementById('info-modal').style.display = 'flex';
+}
 
+function openPaymentModal() {
+  document.getElementById('modal-title').innerText = '👑 Upgrade to SkillSphere Pro';
+  document.getElementById('modal-body').innerHTML = '<p>Pro ভার্সনে আনলিমিটেড HD ভিডিও এক্সপোর্ট, প্রিমিয়াম AI মডেল ও কমার্শিয়াল লাইসেন্স পাবেন।</p>';
+  document.getElementById('info-modal').style.display = 'flex';
+}
+
+function showInfo(type) {
+  const titleEl = document.getElementById('modal-title');
+  const bodyEl = document.getElementById('modal-body');
   if (type === 'founder') {
-    title.innerText = '👨‍💻 About the Founder';
-    body.innerHTML = '<p><strong>Anirban Mallick</strong> (B.Sc. in Computer Science & Engineering) built SkillSphere AI to make AI education, video creation, and career tools accessible to everyone in Bangla and English.</p>';
+    titleEl.innerText = '👨‍💻 Founder';
+    bodyEl.innerHTML = '<p><strong>Anirban Mallick</strong> (B.Sc. in Computer Science & Engineering) — Founder & Developer of SkillSphere AI.</p>';
   } else if (type === 'about') {
-    title.innerText = '🌐 About SkillSphere AI';
-    body.innerHTML = '<p>SkillSphere AI is an all-in-one browser-based AI learning and content creation studio.</p>';
+    titleEl.innerText = 'ℹ️ About SkillSphere AI';
+    bodyEl.innerHTML = '<p>SkillSphere AI হলো বাংলা ও ইংরেজি ভাষাভাষীদের জন্য একটি অল-ইন-ওয়ান AI লার্নিং ও কন্টেন্ট ক্রিয়েশন প্ল্যাটফর্ম।</p>';
   } else if (type === 'privacy') {
-    title.innerText = '🔒 Privacy Policy';
-    body.innerHTML = '<p>All video editing, photo adjustments, and CV generation run locally in your browser. We do not store your personal files.</p>';
+    titleEl.innerText = '🔒 Privacy Policy';
+    bodyEl.innerHTML = '<p>আপনার আপলোড করা ছবি ও ভিডিও ব্রাউজারেই প্রসেস হয় এবং নিরাপদ থাকে।</p>';
   } else {
-    title.innerText = '📞 Contact Us';
-    body.innerHTML = '<p>For support, collaborations, or inquiries, reach out via our official channels.</p>';
+    titleEl.innerText = '📞 Contact Us';
+    bodyEl.innerHTML = '<p>যেকোনো প্রয়োজনে আমাদের সাথে ইমেইলে যোগাযোগ করুন।</p>';
   }
-  modal.style.display = 'flex';
+  document.getElementById('info-modal').style.display = 'flex';
 }
 
 function closeModal(event) {
@@ -1099,226 +1086,3 @@ function closeModal(event) {
     document.getElementById('info-modal').style.display = 'none';
   }
 }
-
-/* =========================================================
-   7. FACEBOOK-STYLE AUTH, 15-DAY FREE TRIAL & PAYMENT SYSTEM
-   ========================================================= */
-let currentUser = JSON.parse(localStorage.getItem('skillsphere_user')) || null;
-let deferredInstallPrompt = null;
-
-window.addEventListener('beforeinstallprompt', function(e) {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-});
-
-function installPWAApp() {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    deferredInstallPrompt.userChoice.then(function() {
-      deferredInstallPrompt = null;
-    });
-  } else {
-    alert('📲 অ্যাপ হিসেবে ইনস্টল করতে:\n\n• Android Chrome: উপরে ডানপাশে 3-dot (⋮) মেনুতে ক্লিক করে "Add to Home screen" বা "Install app" চাপুন।\n• iPhone Safari: নিচে Share বাটনে ক্লিক করে "Add to Home Screen" চাপুন।\n• Laptop Chrome/Edge: অ্যাড্রেস বারের ডানপাশে Install আইকনে ক্লিক করুন।');
-  }
-}
-
-function getRemainingTrialDays(userObj) {
-  if (!userObj || !userObj.trialStart) return 15;
-  const msInDay = 1000 * 60 * 60 * 24;
-  const daysPassed = Math.floor((Date.now() - userObj.trialStart) / msInDay);
-  return Math.max(0, 15 - daysPassed);
-}
-
-function switchAuthMode(mode) {
-  const loginView = document.getElementById('login-view');
-  const signupView = document.getElementById('signup-view');
-  if (!loginView || !signupView) return;
-  if (mode === 'signup') {
-    loginView.style.display = 'none';
-    signupView.style.display = 'block';
-  } else {
-    signupView.style.display = 'none';
-    loginView.style.display = 'block';
-  }
-}
-
-function initSaaSSystem() {
-  updateSaaSNavbarUI();
-  if (!currentUser) {
-    document.body.classList.add('app-locked');
-    switchAuthMode('login');
-    const authModal = document.getElementById('auth-modal');
-    if (authModal) authModal.style.display = 'flex';
-  } else {
-    document.body.classList.remove('app-locked');
-    if (!currentUser.isPro && getRemainingTrialDays(currentUser) <= 0) {
-      alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
-      openPaymentModal();
-    }
-  }
-}
-
-function updateSaaSNavbarUI() {
-  const creditBadge = document.getElementById('user-credit-badge');
-  const upgradeBtn = document.getElementById('upgrade-pro-btn');
-  const authBtn = document.getElementById('auth-nav-btn');
-
-  if (!creditBadge || !authBtn) return;
-
-  if (currentUser) {
-    authBtn.innerText = '👤 ' + currentUser.name.split(' ')[0] + ' (Logout)';
-    authBtn.onclick = logoutUser;
-
-    if (currentUser.isPro) {
-      creditBadge.innerText = '👑 PRO UNLIMITED';
-      creditBadge.style.borderColor = '#10b981';
-      creditBadge.style.color = '#10b981';
-      if (upgradeBtn) upgradeBtn.style.display = 'none';
-    } else {
-      const daysLeft = getRemainingTrialDays(currentUser);
-      creditBadge.innerText = '🎁 ' + daysLeft + ' Days Free Left';
-      if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
-    }
-  } else {
-    authBtn.innerText = '🔐 Log In';
-    authBtn.onclick = openAuthModal;
-    creditBadge.innerText = '🎁 15 Days Free Trial';
-    if (upgradeBtn) upgradeBtn.style.display = 'inline-block';
-  }
-}
-
-function openAuthModal() {
-  switchAuthMode('login');
-  const authModal = document.getElementById('auth-modal');
-  if (authModal) authModal.style.display = 'flex';
-}
-
-function openPaymentModal() {
-  if (!currentUser) {
-    openAuthModal();
-    return;
-  }
-  const payModal = document.getElementById('payment-modal');
-  if (payModal) payModal.style.display = 'flex';
-}
-
-function handleLoginSubmit() {
-  const email = document.getElementById('login-email').value.trim();
-  const pass = document.getElementById('login-pass').value.trim();
-
-  if (!email || !pass) {
-    alert('দয়া করে আপনার Email এবং Password লিখুন!');
-    return;
-  }
-
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  if (!savedUsers[email]) {
-    alert('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি! নিচের "Create New Account" বাটনে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।');
-    return;
-  }
-
-  if (savedUsers[email].password && savedUsers[email].password !== pass) {
-    alert('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
-    return;
-  }
-
-  currentUser = savedUsers[email];
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-  document.body.classList.remove('app-locked');
-  document.getElementById('auth-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('স্বাগতম ' + currentUser.name + '!');
-}
-
-function handleSignupSubmit() {
-  const name = document.getElementById('signup-name').value.trim();
-  const email = document.getElementById('signup-email').value.trim();
-  const pass = document.getElementById('signup-pass').value.trim();
-
-  if (!name || !email || pass.length < 4) {
-    alert('দয়া করে আপনার নাম, সঠিক Email এবং কমপক্ষে ৪ অক্ষরের Password দিন!');
-    return;
-  }
-
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  if (savedUsers[email]) {
-    alert('এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে! অনুগ্রহ করে Log In করুন।');
-    switchAuthMode('login');
-    return;
-  }
-
-  currentUser = {
-    name: name,
-    email: email,
-    password: pass,
-    trialStart: Date.now(),
-    isPro: false
-  };
-
-  savedUsers[email] = currentUser;
-  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-
-  document.body.classList.remove('app-locked');
-  document.getElementById('auth-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('🎉 অভিনন্দন ' + currentUser.name + '! আপনার অ্যাকাউন্ট তৈরি হয়েছে এবং ১৫ দিনের ফ্রি ট্রায়াল চালু হয়েছে।');
-}
-
-function logoutUser() {
-  if (confirm('আপনি কি লগআউট করতে চান?')) {
-    currentUser = null;
-    localStorage.removeItem('skillsphere_user');
-    updateSaaSNavbarUI();
-    document.body.classList.add('app-locked');
-    openAuthModal();
-  }
-}
-
-function checkAndDeductCredit() {
-  if (!currentUser) {
-    openAuthModal();
-    return false;
-  }
-  if (currentUser.isPro) return true;
-
-  if (getRemainingTrialDays(currentUser) <= 0) {
-    alert('আপনার ১৫ দিনের ফ্রি ট্রায়াল শেষ হয়ে গেছে! আনলিমিটেড ব্যবহারের জন্য Upgrade Pro প্যাকেজটি নিন।');
-    openPaymentModal();
-    return false;
-  }
-  return true;
-}
-
-function submitPaymentUpgrade() {
-  const method = document.getElementById('pay-method').value;
-  const sender = document.getElementById('pay-sender').value.trim();
-  const trxid = document.getElementById('pay-trxid').value.trim();
-
-  if (!sender || trxid.length < 5) {
-    alert('দয়া করে আপনার পেমেন্ট নম্বর এবং সঠিক Transaction ID (TrxID) লিখুন!');
-    return;
-  }
-
-  const payments = JSON.parse(localStorage.getItem('skillsphere_payments')) || [];
-  payments.push({
-    user: currentUser.email,
-    method: method,
-    sender: sender,
-    trxid: trxid,
-    date: new Date().toLocaleString()
-  });
-  localStorage.setItem('skillsphere_payments', JSON.stringify(payments));
-
-  currentUser.isPro = true;
-  localStorage.setItem('skillsphere_user', JSON.stringify(currentUser));
-  const savedUsers = JSON.parse(localStorage.getItem('skillsphere_all_users')) || {};
-  savedUsers[currentUser.email] = currentUser;
-  localStorage.setItem('skillsphere_all_users', JSON.stringify(savedUsers));
-
-  document.getElementById('payment-modal').style.display = 'none';
-  updateSaaSNavbarUI();
-  alert('🎉 অভিনন্দন! আপনার ' + method + ' পেমেন্ট (TrxID: ' + trxid + ') গৃহীত হয়েছে এবং Pro Unlimited অ্যাক্সেস চালু হয়েছে!');
-}
-
-window.addEventListener('DOMContentLoaded', initSaaSSystem);
