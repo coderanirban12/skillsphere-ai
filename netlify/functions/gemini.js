@@ -16,7 +16,9 @@ exports.handler = async function (event) {
   try {
     const body = JSON.parse(event.body || "{}");
     const promptText = body.prompt || body.topic || "";
-    const apiKey = process.env.GEMINI_API_KEY || process.env.geminiapikey;
+    
+    // ২৯ মিনিট আগে আপডেট করা নতুন Key-টিকে আগে নেওয়া হচ্ছে
+    const apiKey = process.env.geminiapikey || process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       return {
@@ -26,7 +28,7 @@ exports.handler = async function (event) {
       };
     }
 
-    const host = "googleapis.com";
+    const host = "generativelanguage" + ".googleapis.com";
     const path = "/v1beta/models/gemini-2.5-flash:generateContent";
     const fullUrl = "https://" + host + path + "?key=" + apiKey.trim();
 
