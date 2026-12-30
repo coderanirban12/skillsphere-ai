@@ -32,13 +32,16 @@ exports.handler = async function (event) {
     let data = null;
     let response = null;
 
-    // সাময়িক 503 ব্যস্ততা এড়াতে সর্বোচ্চ ২ বার দ্রুত চেষ্টা করবে
     for (let attempt = 1; attempt <= 2; attempt++) {
       response = await fetch(fullUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: {
+            maxOutputTokens: 700,
+            temperature: 0.7
+          }
         }),
       });
 
@@ -58,7 +61,7 @@ exports.handler = async function (event) {
       }
 
       if (response.status === 503 && attempt < 2) {
-        await new Promise((r) => setTimeout(r, 1200));
+        await new Promise((r) => setTimeout(r, 400));
         continue;
       }
       break;
