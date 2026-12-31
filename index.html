@@ -42,7 +42,7 @@
   <!-- Hero Section -->
   <header class="hero">
     <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
-    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit phone/class videos with AI commands & viral music, build CVs & create clean AI art.</p>
+    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit phone/class videos with 100+ songs & AI commands, build CVs & create clean AI art.</p>
   </header>
 
   <!-- Main Workspace -->
@@ -62,28 +62,28 @@
       <div class="category-grid">
         <div class="cat-card" onclick="selectTopic('Best platforms to sell a web app and how to get buyers fast')">
           <span class="icon">🚀</span>
-          <h3 id="cat1-title">App Selling & Business</h3>
-          <p id="cat1-desc">Find real platforms & strategies to sell apps</p>
+          <h3>App Selling & Business</h3>
+          <p>Find real platforms & strategies to sell apps</p>
         </div>
         <div class="cat-card" onclick="selectTopic('Professional English Speaking & Email Writing for Jobs')">
           <span class="icon">🗣️</span>
-          <h3 id="cat2-title">Global English</h3>
-          <p id="cat2-desc">Speak and write confidently for global jobs</p>
+          <h3>Global English</h3>
+          <p>Speak and write confidently for global jobs</p>
         </div>
         <div class="cat-card" onclick="selectTopic('Remote Job Hunting & Freelancing Success Guide')">
           <span class="icon">💼</span>
-          <h3 id="cat3-title">Career & Remote Work</h3>
-          <p id="cat3-desc">CV building, freelancing & interview prep</p>
+          <h3>Career & Remote Work</h3>
+          <p>CV building, freelancing & interview prep</p>
         </div>
         <div class="cat-card" onclick="selectTopic('Modern Web Development & JavaScript Practical Guide')">
           <span class="icon">💻</span>
-          <h3 id="cat4-title">Tech & Coding</h3>
-          <p id="cat4-desc">Write code & build real projects fast</p>
+          <h3>Tech & Coding</h3>
+          <p>Write code & build real projects fast</p>
         </div>
       </div>
 
       <div class="workspace-card">
-        <h2 id="mentor-heading">Smart AI Assistant & Skill Mentor (Bangla + English)</h2>
+        <h2>Smart AI Assistant & Skill Mentor (Bangla + English)</h2>
         <p class="sub-note">যেকোনো প্রশ্ন, কোড, আইডিয়া বা সমস্যার কথা লিখুন—এআই ধাপে ধাপে বিস্তারিত ব্যাখ্যা, একাধিক উদাহরণ ও পরবর্তী করণীয় সাজেশন দেবে।</p>
         <div class="input-group">
           <input type="text" id="topic-input" placeholder="যেকোনো প্রশ্ন বা প্রম্পট লিখুন (যেমন: web app sell korar platform, Python code, English...)" onkeypress="handleEnter(event)">
@@ -108,8 +108,8 @@
     <!-- Section 2: Pro AI & CapCut-Style Video Editor -->
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="vid-heading">🎬 AI Video Generator & CapCut-Style Video Editor</h2>
-        <p class="sub-note" id="vid-subnote">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ফোন/পিসির ভিডিও আপলোড করে কমান্ড লিখে ভাইরাল গান, ফিল্টার, স্পিড ও টেক্সট যোগ করুন!</p>
+        <h2>🎬 AI Video Generator & CapCut-Style Video Editor (100+ Songs)</h2>
+        <p class="sub-note">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ফোন/পিসির ভিডিও আপলোড করে ১০০+ ভাইরাল গান, ফিল্টার, স্পিড ও টেক্সট যোগ করুন!</p>
         
         <div class="input-group">
           <input type="text" id="shorts-topic-input" placeholder="AI ভিডিওর বিষয় লিখুন (যেমন: সুন্দর প্রকৃতি, Future of AI, Motivational Video...)">
@@ -144,23 +144,18 @@
           </div>
         </div>
 
-        <!-- CapCut-Style AI Magic Edit & Viral Music Command Bar -->
+        <!-- CapCut-Style AI Magic Edit & 100 Songs Command Bar -->
         <div style="background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(16,185,129,0.12)); border: 1px solid var(--accent); padding: 14px; border-radius: 12px; margin-bottom: 18px;">
           <label style="font-weight: 700; font-size: 13.5px; color: var(--accent); display: block; margin-bottom: 8px;">
-            🪄 AI Magic Video Editor & Viral Music Command (লিখে বলুন কী এডিট বা কোন গান চান):
+            🪄 AI Magic Video Editor & 100+ Viral Songs Library:
           </label>
           <div class="input-group" style="margin-bottom: 10px;">
             <input type="text" id="ai-video-command" placeholder='যেমন: "সিনেম্যাটিক করো এবং স্যাড গান দাও" বা "slow motion + title: My Vlog"'>
             <button class="primary-btn" onclick="applyAIVideoCommand()">✨ Apply AI Edit</button>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <select id="bg-music-select" class="format-select" style="flex: 1; min-width: 180px;" onchange="selectPresetMusic()">
-              <option value="none">🎵 Select Viral TikTok/Reels Music</option>
-              <option value="phonk">🔥 TikTok Phonk / Sigma Attitude Bass</option>
-              <option value="sad">🎻 Facebook Viral Sad Emotional Piano</option>
-              <option value="lofi">☕ Reels Aesthetic Lo-Fi Chill Beat</option>
-              <option value="motivational">🚀 YouTube Motivational Epic Rhythm</option>
-              <option value="flute">🎶 Desi Soulful Flute & Tabla Vibe</option>
+            <select id="bg-music-select" class="format-select" style="flex: 1; min-width: 220px;" onchange="selectPresetMusic()">
+              <option value="none">🎵 Select from 100 Viral Songs & Beats...</option>
             </select>
             <label class="control-btn" style="cursor: pointer;">
               🎧 Upload Own MP3 Song
@@ -234,7 +229,7 @@
     <!-- Section 3: Pro Photo & Thumbnail Studio -->
     <section id="section-edit" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="edit-heading">🎛️ Pro Photo & Thumbnail Studio</h2>
+        <h2>🎛️ Pro Photo & Thumbnail Studio</h2>
         <p class="sub-note">Full color grading, filters, cinematic frame, and custom text styling—100% browser-based.</p>
         <div class="upload-area">
           <input type="file" accept="image/*" onchange="loadImageToEditor(event)">
@@ -279,8 +274,8 @@
     <!-- Section 4: Auto CV Builder -->
     <section id="section-cv" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="cv-heading">📄 Smart Auto CV Builder</h2>
-        <p class="sub-note" id="cv-subnote">এখানে তথ্য দিয়ে সরাসরি প্রফেশনাল ও আন্তর্জাতিক মানের সিভি তৈরি করুন।</p>
+        <h2>📄 Smart Auto CV Builder</h2>
+        <p class="sub-note">এখানে তথ্য দিয়ে সরাসরি প্রফেশনাল ও আন্তর্জাতিক মানের সিভি তৈরি করুন।</p>
         <div class="cv-form-grid">
           <input type="text" id="cv-name" placeholder="Full Name (e.g. Anirban Mallick)">
           <input type="text" id="cv-role" placeholder="Target Job Title (e.g. Web Developer / Digital Marketer)">
@@ -315,7 +310,7 @@
     <!-- Section 5: Free AI Image Creator -->
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
+        <h2>🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
         <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন—সাথে সাথে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হয়ে যাবে।</p>
         <div class="input-group">
           <input type="text" id="image-prompt-input" placeholder='কী ছবি বানাতে চান লিখুন (যেমন: "futuristic city at night" বা "cute 3d cat")'>
@@ -363,38 +358,56 @@
   <div id="auth-modal" class="modal-overlay gate-locked" style="display: flex;">
     <div class="unique-auth-card">
       <button class="auth-close-btn" onclick="closeModal('auth-modal')">✕</button>
+      
+      <!-- Main Guest View -->
       <div id="auth-guest-view">
         <div class="auth-glow-orb"></div>
         <div style="text-align: center; margin-bottom: 18px; position: relative; z-index: 2;">
           <div class="auth-brand-badge">✨ SKILLSPHERE AI ID</div>
           <h2 style="font-size: 23px; margin-top: 8px; color: #fff;">Welcome to the Future</h2>
-          <p style="font-size: 13px; color: #cbd5e1;">লগইন করে আপনার প্রজেক্ট, ভিডিও ও এআই স্টুডিও আনলক করুন</p>
+          <p style="font-size: 13px; color: #cbd5e1;">আসল Google Gmail, Facebook অথবা Email দিয়ে লগইন করুন</p>
         </div>
         <div class="social-auth-stack">
-          <button class="social-btn google-btn" onclick="handleSocialLogin('Google')">
+          <button class="social-btn google-btn" onclick="openSocialProviderForm('Google')">
             <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-            <span>Continue with Google</span>
+            <span>Continue with Google Gmail</span>
           </button>
-          <button class="social-btn facebook-btn" onclick="handleSocialLogin('Facebook')">
+          <button class="social-btn facebook-btn" onclick="openSocialProviderForm('Facebook')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
             <span>Continue with Facebook</span>
           </button>
         </div>
-        <div class="auth-divider"><span>OR USE EMAIL</span></div>
+        <div class="auth-divider"><span>OR USE DIRECT EMAIL</span></div>
         <form onsubmit="handleEmailLogin(event)" style="display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 2;">
-          <input type="text" id="auth-name-input" class="unique-input" placeholder="👤 Your Full Name (e.g. Anirban Mallick)" required>
-          <input type="email" id="auth-email-input" class="unique-input" placeholder="✉️ Email Address" required>
-          <input type="password" id="auth-pass-input" class="unique-input" placeholder="🔑 Password (min 4 chars)" minlength="4" required>
-          <button type="submit" class="unique-submit-btn">🚀 Enter SkillSphere Studio</button>
+          <input type="text" id="auth-name-input" class="unique-input" placeholder="👤 Full Name" required>
+          <input type="email" id="auth-email-input" class="unique-input" placeholder="✉️ Valid Email Address (e.g. name@gmail.com)" required>
+          <input type="password" id="auth-pass-input" class="unique-input" placeholder="🔑 Password (min 6 chars)" minlength="6" required>
+          <button type="submit" class="unique-submit-btn">🚀 Verify & Enter Studio</button>
         </form>
       </div>
 
+      <!-- Real Google / Facebook Verification Form -->
+      <div id="social-verify-view" style="display: none; position: relative; z-index: 2;">
+        <button onclick="backToMainAuth()" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:13px; margin-bottom:10px;">← Back</button>
+        <div style="text-align: center; margin-bottom: 14px;">
+          <h3 id="social-form-title" style="color: #fff; font-size: 20px;">Sign in with Google</h3>
+          <p id="social-form-sub" style="color: #cbd5e1; font-size: 12.5px;">আপনার আসল Gmail অ্যাকাউন্ট ও পাসওয়ার্ড দিয়ে ভেরিফাই করুন</p>
+        </div>
+        <form onsubmit="submitSocialVerification(event)" style="display: flex; flex-direction: column; gap: 10px;">
+          <input type="text" id="social-fullname" class="unique-input" placeholder="👤 Account Full Name" required>
+          <input type="text" id="social-account-id" class="unique-input" placeholder="✉️ Your @gmail.com Address" required>
+          <input type="password" id="social-account-pass" class="unique-input" placeholder="🔑 Account Password (min 6 chars)" minlength="6" required>
+          <button type="submit" id="social-submit-btn" class="unique-submit-btn">✅ Verify Account & Continue</button>
+        </form>
+      </div>
+
+      <!-- Logged-in Profile View -->
       <div id="auth-profile-view" style="display: none; text-align: center; position: relative; z-index: 2;">
         <div id="user-avatar-circle" class="user-avatar-ring">A</div>
         <h3 id="profile-user-name" style="color: #fff; font-size: 20px; margin-top: 10px;">User Name</h3>
-        <p id="profile-user-email" style="color: #94a3b8; font-size: 13px; margin-bottom: 14px;">user@email.com</p>
+        <p id="profile-user-email" style="color: #94a3b8; font-size: 13px; margin-bottom: 14px;">user@gmail.com</p>
         <div class="profile-stats-box">
-          <div><span style="font-size: 11px; color: #94a3b8;">LOGIN METHOD</span><strong id="profile-provider" style="display: block; color: #38bdf8;">Google</strong></div>
+          <div><span style="font-size: 11px; color: #94a3b8;">VERIFIED VIA</span><strong id="profile-provider" style="display: block; color: #38bdf8;">Google</strong></div>
           <div><span style="font-size: 11px; color: #94a3b8;">PLAN STATUS</span><strong id="profile-plan" style="display: block; color: #10b981;">15 Days Free Trial</strong></div>
         </div>
         <div style="display: flex; gap: 10px; margin-top: 16px;">
@@ -405,19 +418,46 @@
     </div>
   </div>
 
-  <!-- Payment Modal -->
+  <!-- Payment Modal (Bangladesh BDT + International USD Card) -->
   <div id="payment-modal" class="modal-overlay" style="display: none;">
-    <div class="modal-box">
+    <div class="modal-box" style="max-width: 480px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
         <h3>👑 Upgrade to SkillSphere Pro</h3>
         <button class="mini-btn" onclick="closeModal('payment-modal')">✕</button>
       </div>
-      <div class="payment-info-card" style="margin-bottom: 14px;">
-        <p style="font-size: 14px; margin-bottom: 6px;"><strong>Pro Plan (Lifetime Access): ৳499 BDT</strong></p>
-        <p style="font-size: 13px; color: var(--text-secondary);">bKash / Nagad Personal: <strong>01953679596</strong></p>
+
+      <!-- Currency / Region Switcher -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <button id="pay-tab-bd" class="tab-btn active" style="padding: 8px; font-size: 13px;" onclick="switchPaymentRegion('bd')">🇧🇩 Bangladesh (৳499 BDT)</button>
+        <button id="pay-tab-intl" class="tab-btn" style="padding: 8px; font-size: 13px;" onclick="switchPaymentRegion('intl')">🌍 International ($4.99 USD)</button>
       </div>
-      <input type="text" id="trx-id-input" class="saas-input" placeholder="Enter bKash/Nagad Transaction ID (TrxID)" style="margin-bottom: 10px;">
-      <button class="primary-btn" style="width: 100%;" onclick="activateProWithTrx()">✅ Verify & Activate Pro</button>
+
+      <!-- Bangladesh bKash / Nagad Box -->
+      <div id="pay-box-bd">
+        <div class="payment-info-card" style="margin-bottom: 12px;">
+          <p style="font-size: 14px; margin-bottom: 4px;"><strong>Lifetime Pro Plan: ৳499 BDT</strong></p>
+          <p style="font-size: 13px; color: var(--text-secondary);">bKash / Nagad Personal: <strong>01953679596</strong></p>
+        </div>
+        <input type="text" id="trx-id-input" class="saas-input" placeholder="Enter bKash/Nagad Transaction ID (TrxID)" style="margin-bottom: 10px;">
+        <button class="primary-btn" style="width: 100%;" onclick="activateProWithTrx()">✅ Verify & Activate Pro (BDT)</button>
+      </div>
+
+      <!-- International Visa / Mastercard USD Box -->
+      <div id="pay-box-intl" style="display: none;">
+        <div class="payment-info-card" style="margin-bottom: 12px;">
+          <p style="font-size: 14px; margin-bottom: 4px;"><strong>Global Lifetime Pro: $4.99 USD</strong></p>
+          <p style="font-size: 12.5px; color: var(--text-secondary);">💳 Pay securely with Visa, Mastercard, Amex or PayPal</p>
+        </div>
+        <form onsubmit="activateProWithCard(event)" style="display: flex; flex-direction: column; gap: 9px;">
+          <input type="text" id="card-holder" class="saas-input" placeholder="Cardholder Name (e.g. John Doe)" required>
+          <input type="text" id="card-number" class="saas-input" placeholder="Card Number (16 digits: 4242 •••• •••• 4242)" maxlength="19" required>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <input type="text" id="card-expiry" class="saas-input" placeholder="MM / YY" maxlength="5" required>
+            <input type="password" id="card-cvc" class="saas-input" placeholder="CVC / CVV" maxlength="4" required>
+          </div>
+          <button type="submit" class="primary-btn" style="width: 100%; background: linear-gradient(135deg, #2563eb, #10b981);">💳 Pay $4.99 USD & Unlock Pro</button>
+        </form>
+      </div>
     </div>
   </div>
 
