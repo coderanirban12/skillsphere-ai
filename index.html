@@ -1,3 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillSphere AI - Pro Video Timeline Editor, AI Creator, CV & Learning Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%232563eb'/><stop offset='100%25' stop-color='%2310b981'/></linearGradient></defs><circle cx='50' cy='50' r='46' fill='url(%23g)'/><path d='M32 52 L48 30 L48 47 L68 47 L52 70 L52 52 Z' fill='white'/></svg>">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+      <svg width="36" height="36" viewBox="0 0 100 100" xmlns="http://w3.org">
+        <defs>
+          <linearGradient id="sphereGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2563eb" />
+            <stop offset="50%" stop-color="#7c3aed" />
+            <stop offset="100%" stop-color="#10b981" />
+          </linearGradient>
+        </defs>
+        <circle cx="50" cy="50" r="45" fill="url(#sphereGrad)" />
+        <ellipse cx="50" cy="50" rx="42" ry="16" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="4" transform="rotate(-25 50 50)" />
+        <path d="M50 22 L56 44 L78 50 L56 56 L50 78 L44 56 L22 50 L44 44 Z" fill="#ffffff" />
+      </svg>
+      <span>SkillSphere <span style="color: var(--accent);">AI</span></span>
+    </div>
+
+    <div class="nav-controls" style="flex-wrap: wrap;">
+      <button id="install-app-btn" class="control-btn" style="background: #10b981; color: #fff; border: none;" onclick="installPWAApp()">📲 Install App</button>
+      <span id="user-credit-badge" class="credit-pill">🎁 15 Days Free Trial</span>
+      <button id="upgrade-pro-btn" class="pro-badge-btn" onclick="openPaymentModal()">👑 Upgrade Pro</button>
+      <button id="auth-nav-btn" class="control-btn" onclick="openAuthModal()">🔐 Log In</button>
+      <button id="lang-btn" class="control-btn" onclick="toggleLanguage()">🇧🇩 বাংলা</button>
+      <button id="theme-btn" class="control-btn" onclick="toggleTheme()">🌙 Dark</button>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <header class="hero">
+    <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
+    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit phone/class videos with AI commands & viral music, build CVs & create clean AI art.</p>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+    
+    <!-- Tabs Bar -->
+    <div class="tabs-bar">
+      <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Assistant & Mentor</button>
+      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & CapCut-Style Video Editor</button>
+      <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo Studio</button>
+      <button id="tab-cv" class="tab-btn" onclick="switchTab('cv', this)">📄 Auto CV Builder</button>
+      <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
+    </div>
+
+    <!-- Section 1: AI Assistant & Skill Mentor -->
+    <section id="section-mentor" class="tool-section">
+      <div class="category-grid">
+        <div class="cat-card" onclick="selectTopic('Best platforms to sell a web app and how to get buyers fast')">
+          <span class="icon">🚀</span>
+          <h3 id="cat1-title">App Selling & Business</h3>
+          <p id="cat1-desc">Find real platforms & strategies to sell apps</p>
+        </div>
+        <div class="cat-card" onclick="selectTopic('Professional English Speaking & Email Writing for Jobs')">
+          <span class="icon">🗣️</span>
+          <h3 id="cat2-title">Global English</h3>
+          <p id="cat2-desc">Speak and write confidently for global jobs</p>
+        </div>
+        <div class="cat-card" onclick="selectTopic('Remote Job Hunting & Freelancing Success Guide')">
+          <span class="icon">💼</span>
+          <h3 id="cat3-title">Career & Remote Work</h3>
+          <p id="cat3-desc">CV building, freelancing & interview prep</p>
+        </div>
+        <div class="cat-card" onclick="selectTopic('Modern Web Development & JavaScript Practical Guide')">
+          <span class="icon">💻</span>
+          <h3 id="cat4-title">Tech & Coding</h3>
+          <p id="cat4-desc">Write code & build real projects fast</p>
+        </div>
+      </div>
+
+      <div class="workspace-card">
+        <h2 id="mentor-heading">Smart AI Assistant & Skill Mentor (Bangla + English)</h2>
+        <p class="sub-note">যেকোনো প্রশ্ন, কোড, আইডিয়া বা সমস্যার কথা লিখুন—এআই ধাপে ধাপে বিস্তারিত ব্যাখ্যা, একাধিক উদাহরণ ও পরবর্তী করণীয় সাজেশন দেবে।</p>
+        <div class="input-group">
+          <input type="text" id="topic-input" placeholder="যেকোনো প্রশ্ন বা প্রম্পট লিখুন (যেমন: web app sell korar platform, Python code, English...)" onkeypress="handleEnter(event)">
+          <select id="mentor-mode" class="format-select">
+            <option value="both" selected>🌐 Bangla + English (Both)</option>
+            <option value="bn">🇧🇩 শুধু বাংলা (Bangla)</option>
+            <option value="en">🇺🇸 English Only</option>
+          </select>
+          <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Ask AI ✨</button>
+        </div>
+        <div id="loading-spinner" class="loader" style="display: none;">✨ আপনার প্রশ্নের বিস্তারিত সমাধান তৈরি হচ্ছে...</div>
+        <div id="ai-output-wrapper" style="display: none;">
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 12px;">
+            <button class="control-btn" onclick="speakMentorOutput()">🔊 Listen Answer</button>
+            <button class="control-btn" onclick="copyMentorOutput()">📋 Copy Answer</button>
+          </div>
+          <div id="ai-output" class="mentor-steps-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Pro AI & CapCut-Style Video Editor -->
+    <section id="section-autovid" class="tool-section" style="display: none;">
+      <div class="workspace-card">
+        <h2 id="vid-heading">🎬 AI Video Generator & CapCut-Style Video Editor</h2>
+        <p class="sub-note" id="vid-subnote">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ফোন/পিসির ভিডিও আপলোড করে কমান্ড লিখে ভাইরাল গান, ফিল্টার, স্পিড ও টেক্সট যোগ করুন!</p>
+        
+        <div class="input-group">
+          <input type="text" id="shorts-topic-input" placeholder="AI ভিডিওর বিষয় লিখুন (যেমন: সুন্দর প্রকৃতি, Future of AI, Motivational Video...)">
+          <select id="video-duration" class="format-select" onchange="autoAdjustRatioByDuration()">
+            <option value="5">⏱️ 5 Seconds (9:16)</option>
+            <option value="15">⏱️ 15 Seconds (9:16)</option>
+            <option value="30" selected>⏱️ 30 Seconds (9:16)</option>
+            <option value="60">⏱️ 1 Minute (9:16)</option>
+            <option value="300">⏱️ 5 Minutes (16:9 Class)</option>
+            <option value="900">⏱️ 15 Minutes (16:9 Class)</option>
+          </select>
+          <select id="video-aspect" class="format-select">
+            <option value="9:16" selected>📱 9:16 (Reels / Shorts)</option>
+            <option value="16:9">🖥️ 16:9 (YouTube / Class)</option>
+          </select>
+          <select id="voice-lang" class="format-select">
+            <option value="bn-BD">🎙️ বাংলা এআই ভয়েস (Bangla)</option>
+            <option value="en-GB">🎙️ Natural UK English Voice</option>
+            <option value="en-US">🎙️ Natural US English Voice</option>
+          </select>
+          <button class="primary-btn" onclick="createAutoShorts()">✨ Create AI Video</button>
+        </div>
+
+        <div class="custom-clip-bar">
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+            <label class="download-btn" style="cursor: pointer; display: inline-block;">
+              📂 Upload Phone / PC Video
+              <input type="file" id="user-media-upload" accept="video/*,image/*" multiple style="display: none;" onchange="handleUserMediaUpload(event)">
+            </label>
+            <button id="record-voice-btn" class="control-btn" onclick="toggleVoiceRecording()">🎤 Record Voiceover</button>
+            <span id="voice-record-status" style="font-size: 13px; font-weight: 600; color: var(--accent);"></span>
+          </div>
+        </div>
+
+        <!-- CapCut-Style AI Magic Edit & Viral Music Command Bar -->
+        <div style="background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(16,185,129,0.12)); border: 1px solid var(--accent); padding: 14px; border-radius: 12px; margin-bottom: 18px;">
+          <label style="font-weight: 700; font-size: 13.5px; color: var(--accent); display: block; margin-bottom: 8px;">
+            🪄 AI Magic Video Editor & Viral Music Command (লিখে বলুন কী এডিট বা কোন গান চান):
+          </label>
+          <div class="input-group" style="margin-bottom: 10px;">
+            <input type="text" id="ai-video-command" placeholder='যেমন: "সিনেম্যাটিক করো এবং স্যাড গান দাও" বা "slow motion + title: My Vlog"'>
+            <button class="primary-btn" onclick="applyAIVideoCommand()">✨ Apply AI Edit</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <select id="bg-music-select" class="format-select" style="flex: 1; min-width: 180px;" onchange="selectPresetMusic()">
               <option value="none">🎵 Select Viral TikTok/Reels Music</option>
               <option value="phonk">🔥 TikTok Phonk / Sigma Attitude Bass</option>
