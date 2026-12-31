@@ -159,10 +159,6 @@ function showInfo(type) {
 
 window.addEventListener('DOMContentLoaded', updateAuthUI);
 
-function checkAndDeductCredit() {
-  return true;
-}
-
 if ('speechSynthesis' in window) {
   window.speechSynthesis.getVoices();
   window.speechSynthesis.onvoiceschanged = function() {
@@ -202,10 +198,8 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   FAST AI ASSISTANT (WITH INSTANT CACHE & STREAMING FEEL)
+   1. UNLIMITED MULTI-STEP AI ASSISTANT & EXAMPLES (NO 2-PART LIMIT)
    ========================================================= */
-const aiResponseCache = {};
-
 async function callGeminiAPI(promptText) {
   try {
     const response = await fetch('/.netlify/functions/gemini', {
@@ -247,76 +241,67 @@ async function askSmartMentor() {
   const outputCard = document.getElementById('ai-output');
   const askBtn = document.getElementById('ask-btn');
 
-  const cacheKey = mode + '::' + topic.toLowerCase();
-  if (aiResponseCache[cacheKey]) {
-    renderFastMentorParts(aiResponseCache[cacheKey], outputCard, wrapper, loader);
-    return;
-  }
-
-  loader.innerText = '⚡ দ্রুত উত্তর তৈরি হচ্ছে...';
+  loader.innerText = '⚡ আপনার প্রম্পট অনুযায়ী ধাপে ধাপে বিস্তারিত উত্তর ও উদাহরণ তৈরি হচ্ছে...';
   loader.style.display = 'block';
   wrapper.style.display = 'none';
   if (askBtn) askBtn.disabled = true;
 
-  let langInstruction = 'Keep it ultra-concise (3 short bullets per part) in BOTH English and Bengali.';
-  if (mode === 'bn') langInstruction = 'Keep it ultra-concise (3 short bullets per part) in Bengali only.';
-  if (mode === 'en') langInstruction = 'Keep it ultra-concise (3 short bullets per part) in English only.';
+  let langInstruction = 'Write clearly in BOTH natural Bengali (বাংলা) AND English for every step and example.';
+  if (mode === 'bn') langInstruction = 'Write clearly and thoroughly in Bengali (বাংলা) only.';
+  if (mode === 'en') langInstruction = 'Write clearly and thoroughly in English only.';
 
   const systemPrompt =
-    'Fast practical answer for: "' + topic + '". ' + langInstruction + '\n' +
-    'Format strictly:\n' +
-    'PART1_TITLE: 🎯 সরাসরি সমাধান (Direct Solution)\n' +
-    'PART1_BODY: [Direct answer]\n' +
-    'PART2_TITLE: 🚀 পরবর্তী করণীয় (Action Steps)\n' +
-    'PART2_BODY: [Practical steps]';
+    'You are an expert AI Tutor and Problem Solver. User request: "' + topic + '".\n' +
+    'Do NOT restrict yourself to 2 parts. Break the answer down into as many clear, detailed steps as needed (e.g., 4 to 8+ steps depending on complexity) so the user understands everything completely.\n' +
+    'Include multiple rich, practical, real-world examples (code blocks, sample sentences, real platforms, or templates) in dedicated example sections.\n' +
+    langInstruction + '\n\n' +
+    'Separate each step or example section strictly using "===SECTION===" on a new line, starting each section with a clear emoji title on the first line, followed by detailed bullet points and examples.';
 
   const data = await callGeminiAPI(systemPrompt);
   if (askBtn) askBtn.disabled = false;
 
-  let parts = [];
+  let rawText = '';
   if (data && data.candidates && data.candidates[0] && data.candidates[0].content) {
-    const rawText = data.candidates[0].content.parts[0].text;
-    for (let i = 1; i <= 2; i++) {
-      const titleMatch = rawText.match(new RegExp('PART' + i + '_TITLE:\\s*(.*)'));
-      const bodyMatch = rawText.match(new RegExp('PART' + i + '_BODY:\\s*([\\s\\S]*?)(?=PART' + (i + 1) + '_TITLE:|$)'));
-      if (bodyMatch) {
-        parts.push({
-          title: titleMatch ? titleMatch[1].trim() : (i === 1 ? '🎯 সরাসরি সমাধান' : '🚀 পরবর্তী করণীয়'),
-          text: bodyMatch[1].trim()
-        });
-      }
-    }
-    if (parts.length === 0 && rawText.trim()) {
-      parts.push({ title: '🎯 AI সমাধান', text: rawText.trim() });
-    }
+    rawText = data.candidates[0].content.parts[0].text.trim();
   }
 
-  if (parts.length === 0) {
+  if (!rawText) {
     loader.style.display = 'none';
-    alert('AI সার্ভার এরর:\n' + ((data && data._apiError) ? data._apiError : 'Server busy'));
+    alert('AI সার্ভার এরর:\n' + ((data && data._apiError) ? data._apiError : 'Please try again.'));
     return;
   }
 
-  aiResponseCache[cacheKey] = parts;
-  renderFastMentorParts(parts, outputCard, wrapper, loader);
-}
+  let sections = rawText.split('===SECTION===').map(s => s.trim()).filter(s => s.length > 0);
+  if (sections.length === 0) sections = [rawText];
 
-function renderFastMentorParts(parts, outputCard, wrapper, loader) {
   outputCard.innerHTML = '';
-  parts.forEach((item) => {
-    const formattedExp = item.text
-      .replace(/```([\s\(\S\)]*?)```/g, '<pre style="background:#0f172a;color:#f8fafc;padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;margin:8px 0;"><code>$1</code></pre>')
-      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+  sections.forEach((sec, idx) => {
+    const lines = sec.split('\n');
+    const titleLine = lines[0].replace(/^#+\s*/, '').replace(/\*\*/g, '').trim();
+    const bodyText = lines.slice(1).join('\n').trim() || sec;
+
+    const formattedBody = bodyText
+      .replace(/```([\s\(\S\)]*?)```/g, '<pre style="background:#0f172a;color:#38bdf8;padding:14px;border-radius:10px;overflow-x:auto;font-size:13.5px;margin:10px 0;border:1px solid #334155;"><code>$1</code></pre>')
+      .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent);">$1</strong>')
+      .replace(/^\*\s+(.*)$/gm, '<div style="margin:6px 0 6px 12px;">• $1</div>')
+      .replace(/^-\s+(.*)$/gm, '<div style="margin:6px 0 6px 12px;">• $1</div>')
       .replace(/\n/g, '<br>');
 
+    const isExampleCard = /example|উদাহরণ|sample|practice|code/i.test(titleLine);
+    const borderCol = isExampleCard ? '#10b981' : 'var(--accent)';
+
     outputCard.innerHTML +=
-      '<div class="mentor-step-card" style="display:block;">' +
+      '<div class="mentor-step-card" style="display:block; border-left: 5px solid ' + borderCol + '; margin-bottom: 14px;">' +
         '<div class="mentor-step-text">' +
-          '<h3>' + item.title + '</h3>' +
-          '<p>' + formattedExp + '</p>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">' +
+            '<h3 style="margin:0; color:' + borderCol + ';">' + (titleLine || ('Step ' + (idx + 1))) + '</h3>' +
+            '<span style="font-size:11px; padding:3px 9px; border-radius:12px; background:rgba(37,99,235,0.1); color:var(--accent); font-weight:700;">' + (isExampleCard ? '💡 Example' : '📌 Step ' + (idx + 1)) + '</span>' +
+          '</div>' +
+          '<div style="font-size:15px; line-height:1.75;">' + formattedBody + '</div>' +
         '</div>' +
       '</div>';
   });
+
   loader.style.display = 'none';
   wrapper.style.display = 'block';
 }
@@ -332,15 +317,16 @@ function speakMentorOutput() {
 
 function copyMentorOutput() {
   navigator.clipboard.writeText(document.getElementById('ai-output').innerText);
-  alert('Copied!');
+  alert('সম্পূর্ণ উত্তর কপি হয়েছে!');
 }
 
 /* =========================================================
-   HD CLEAR VIDEO EDITOR (ASPECT-RATIO SAFE & SMOOTH 60FPS)
+   2. AI VIDEO GENERATOR & HD PRO VIDEO EDITOR (FIXED!)
    ========================================================= */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value;
   const canvas = document.getElementById('shorts-canvas');
+  if (!canvas) return;
   if (ratio === '16:9') {
     canvas.width = 1280;
     canvas.height = 720;
@@ -359,13 +345,211 @@ function autoAdjustRatioByDuration() {
   if (generatedScenes.length > 0) drawSceneOnCanvas(currentPlaySceneIndex);
 }
 
+function createStyledSceneSlide(titleText, subtitleText, sceneIndex, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+
+  const palettes = [
+    ['#0f172a', '#1d4ed8', '#38bdf8'],
+    ['#1e1b4b', '#6d28d9', '#c084fc'],
+    ['#064e3b', '#059669', '#34d399'],
+    ['#31102f', '#be185d', '#fb7185'],
+    ['#172554', '#0284c7', '#2dd4bf']
+  ];
+  const pal = palettes[sceneIndex % palettes.length];
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, pal[0]);
+  grad.addColorStop(0.5, pal[1]);
+  grad.addColorStop(1, pal[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Decorative glowing circles
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.beginPath();
+  ctx.arc(w * 0.8, h * 0.2, w * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = 'bold ' + Math.round(w * 0.04) + 'px sans-serif';
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.textAlign = 'center';
+  ctx.fillText('SCENE #' + (sceneIndex + 1) + ' • ' + (titleText || 'SKILLSPHERE AI').toUpperCase().substring(0, 26), w / 2, h * 0.25);
+
+  return c;
+}
+
+async function loadAISceneVisual(keywords, sceneIndex, w, h) {
+  const ratio = w > h ? '16:9' : '9:16';
+  try {
+    const res = await fetch('/.netlify/functions/imagen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: keywords + ', cinematic 4k visual', aspectRatio: ratio })
+    });
+    const data = await res.json();
+    if (data && data.imageUrl) {
+      return await new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(createStyledSceneSlide(keywords, '', sceneIndex, w, h));
+        img.src = data.imageUrl;
+      });
+    }
+  } catch (e) {}
+
+  // Fast reliable fallback visual via Pollinations or styled slide
+  return await new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    const timer = setTimeout(() => resolve(createStyledSceneSlide(keywords, '', sceneIndex, w, h)), 3500);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(createStyledSceneSlide(keywords, '', sceneIndex, w, h)); };
+    img.src = 'https://pollinations.ai' + encodeURIComponent(keywords + ', cinematic digital art') + '?width=' + w + '&height=' + h + '&nologo=true';
+  });
+}
+
+async function createAutoShorts() {
+  const topic = document.getElementById('shorts-topic-input').value.trim();
+  const voiceLang = document.getElementById('voice-lang').value;
+  selectedDurationSeconds = parseInt(document.getElementById('video-duration').value, 10);
+
+  if (!topic) {
+    alert('দয়া করে ভিডিওর বিষয় (Prompt) লিখুন!');
+    return;
+  }
+
+  stopVideoPlayback();
+  setupVideoCanvasDimensions();
+  const canvas = document.getElementById('shorts-canvas');
+
+  let sceneCount = 4;
+  if (selectedDurationSeconds === 5) sceneCount = 2;
+  else if (selectedDurationSeconds === 15) sceneCount = 3;
+  else if (selectedDurationSeconds === 30) sceneCount = 4;
+  else if (selectedDurationSeconds >= 60) sceneCount = 5;
+
+  const statusBox = document.getElementById('auto-status');
+  const statusText = document.getElementById('status-text');
+  const progressFill = document.getElementById('progress-fill');
+  const studio = document.getElementById('shorts-studio');
+
+  statusBox.style.display = 'block';
+  studio.style.display = 'none';
+  progressFill.style.width = '30%';
+  statusText.innerText = '⏳ Step 1/3: "' + topic + '"-এর জন্য ' + sceneCount + 'টি ভিডিও দৃশ্য তৈরি হচ্ছে...';
+
+  const scriptLang = voiceLang === 'bn-BD' ? 'Bengali (বাংলা)' : 'English';
+  const safePrompt = 'Create a ' + sceneCount + '-scene video script about: "' + topic + '".\n' +
+    'Write exactly ' + sceneCount + ' lines. Format each line strictly as:\n' +
+    'Spoken narration in ' + scriptLang + ' (8-12 words) ||| 2 English visual keywords';
+
+  let lines = [];
+  const data = await callGeminiAPI(safePrompt);
+  if (data && data.candidates && data.candidates[0]) {
+    const rawText = data.candidates[0].content.parts[0].text.trim();
+    lines = rawText.split('\n').filter(l => l.includes('|||')).slice(0, sceneCount);
+  }
+
+  if (lines.length === 0) {
+    const isBn = voiceLang === 'bn-BD';
+    lines = [
+      (isBn ? topic + ' সম্পর্কে আজকের বিশেষ ভিডিও' : 'Welcome to our guide on ' + topic) + ' ||| futuristic technology',
+      (isBn ? 'সহজ ও কার্যকর উপায়ে বিষয়টি জেনে নিন' : 'Learn the key concepts of ' + topic) + ' ||| creative studio',
+      (isBn ? 'বাস্তব জীবনে এটি আপনাকে এগিয়ে রাখবে' : 'Apply these ideas in real life') + ' ||| success growth',
+      (isBn ? 'ভিডিওটি দেখার জন্য অসংখ্য ধন্যবাদ' : 'Thank you for watching') + ' ||| sunrise horizon'
+    ].slice(0, sceneCount);
+  }
+
+  progressFill.style.width = '65%';
+  statusText.innerText = '🎨 Step 2/3: দৃশ্যগুলোর ভিজ্যুয়াল ও অডিও প্রস্তুত হচ্ছে...';
+
+  generatedScenes = [];
+  const clipSec = Math.max(3, Math.round(selectedDurationSeconds / lines.length));
+
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split('|||');
+    const subtitle = parts[0].trim();
+    const keywords = parts[1] ? parts[1].trim() : topic;
+    const mediaObj = await loadAISceneVisual(keywords, i, canvas.width, canvas.height);
+
+    generatedScenes.push({
+      type: 'image',
+      subtitle: subtitle,
+      media: mediaObj,
+      trimStart: 0,
+      trimEnd: clipSec
+    });
+  }
+
+  renderScenesTimelineUI();
+  progressFill.style.width = '100%';
+  statusText.innerText = '✅ Step 3/3: ভিডিও তৈরি সম্পন্ন! প্লে হচ্ছে...';
+
+  setTimeout(() => {
+    statusBox.style.display = 'none';
+    studio.style.display = 'grid';
+    currentPlaySceneIndex = 0;
+    drawSceneOnCanvas(0);
+    togglePlayPauseVideo();
+  }, 250);
+}
+
+async function toggleVoiceRecording() {
+  const btn = document.getElementById('record-voice-btn');
+  const statusSpan = document.getElementById('voice-record-status');
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert('Microphone recording requires HTTPS.');
+    return;
+  }
+
+  if (!isRecordingVoice) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorderVoice = new MediaRecorder(stream);
+      voiceChunks = [];
+      mediaRecorderVoice.ondataavailable = (e) => { if (e.data && e.data.size > 0) voiceChunks.push(e.data); };
+      mediaRecorderVoice.onstop = () => {
+        const blob = new Blob(voiceChunks, { type: 'audio/webm' });
+        if (customVoiceBlobUrl) URL.revokeObjectURL(customVoiceBlobUrl);
+        customVoiceBlobUrl = URL.createObjectURL(blob);
+        customVoiceAudio = new Audio(customVoiceBlobUrl);
+        statusSpan.innerHTML = '✅ Voice Saved! <button class="mini-btn" onclick="clearCustomVoice()">❌ Reset</button>';
+        stream.getTracks().forEach(track => track.stop());
+      };
+      mediaRecorderVoice.start(200);
+      isRecordingVoice = true;
+      btn.innerText = '⏹️ Stop Recording';
+      btn.style.backgroundColor = '#ef4444';
+      btn.style.color = '#ffffff';
+      statusSpan.innerText = '🔴 Recording...';
+    } catch (err) {
+      alert('Microphone permission denied: ' + err.message);
+    }
+  } else {
+    if (mediaRecorderVoice && mediaRecorderVoice.state !== 'inactive') mediaRecorderVoice.stop();
+    isRecordingVoice = false;
+    btn.innerText = '🎤 Re-Record Voice';
+    btn.style.backgroundColor = '';
+    btn.style.color = '';
+  }
+}
+
+function clearCustomVoice() {
+  if (customVoiceAudio) { customVoiceAudio.pause(); customVoiceAudio = null; }
+  customVoiceBlobUrl = null;
+  document.getElementById('voice-record-status').innerText = '🎙️ Using AI Voice';
+}
+
 function drawSceneOnCanvas(index) {
   const scene = generatedScenes[index];
   const canvas = document.getElementById('shorts-canvas');
   if (!scene || !canvas) return;
   const ctx = canvas.getContext('2d');
 
-  // Filter values
   const zoom = (parseInt(document.getElementById('vid-zoom')?.value || '100', 10)) / 100;
   const bright = document.getElementById('vid-brightness')?.value || '100';
   const contrast = document.getElementById('vid-contrast')?.value || '100';
@@ -387,7 +571,6 @@ function drawSceneOnCanvas(index) {
   const mediaW = scene.type === 'video' ? (media.videoWidth || 1280) : (media.width || 1280);
   const mediaH = scene.type === 'video' ? (media.videoHeight || 720) : (media.height || 720);
 
-  // Preserve exact aspect ratio so uploaded videos never look stretched or blurry
   const mediaRatio = mediaW / mediaH;
   const canvasRatio = canvas.width / canvas.height;
   let drawW, drawH;
@@ -406,7 +589,6 @@ function drawSceneOnCanvas(index) {
   ctx.drawImage(media, offsetX, offsetY, drawW, drawH);
   ctx.restore();
 
-  // Draw clean subtitle overlay if present
   if (scene.subtitle && scene.subtitle.trim() !== '') {
     const pos = document.getElementById('vid-text-pos')?.value || 'bottom';
     const color = document.getElementById('vid-text-color')?.value || '#facc15';
@@ -419,7 +601,7 @@ function drawSceneOnCanvas(index) {
     if (pos === 'center') y = canvas.height / 2;
 
     const textWidth = ctx.measureText(scene.subtitle).width;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
     ctx.fillRect((canvas.width - textWidth) / 2 - 18, y - fontSize, textWidth + 36, fontSize * 1.45);
 
     ctx.fillStyle = color;
@@ -456,6 +638,10 @@ function togglePlayPauseVideo() {
   } else {
     isPlaying = true;
     document.getElementById('play-pause-btn').innerText = '⏸️ Pause';
+    if (customVoiceAudio && currentPlaySceneIndex === 0) {
+      customVoiceAudio.currentTime = 0;
+      customVoiceAudio.play();
+    }
     playSceneAtIndex(currentPlaySceneIndex);
   }
 }
@@ -467,6 +653,7 @@ function pauseVideoPlayback() {
   if (sceneTimeoutId) clearTimeout(sceneTimeoutId);
   const clip = generatedScenes[currentPlaySceneIndex];
   if (clip && clip.type === 'video') clip.media.pause();
+  if (customVoiceAudio) customVoiceAudio.pause();
   window.speechSynthesis.cancel();
 }
 
@@ -490,7 +677,7 @@ function playSceneAtIndex(index) {
   const clip = generatedScenes[index];
   const spd = parseFloat(document.getElementById('vid-speed')?.value || '1.0');
 
-  if (clip.subtitle) {
+  if (!customVoiceAudio && clip.subtitle) {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(clip.subtitle);
     utter.lang = document.getElementById('voice-lang')?.value || 'bn-BD';
@@ -601,6 +788,23 @@ async function handleUserMediaUpload(event) {
   previewSpecificClip(0);
 }
 
+async function appendMoreUserMedia(event) {
+  const files = Array.from(event.target.files);
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const objectUrl = URL.createObjectURL(file);
+    if (file.type.startsWith('video/')) {
+      const videoEl = await loadVideoClipAsync(objectUrl);
+      const vidDur = Math.round(videoEl.duration) || 10;
+      generatedScenes.push({ type: 'video', objectUrl: objectUrl, subtitle: '', media: videoEl, trimStart: 0, trimEnd: vidDur, fullDuration: vidDur });
+    } else if (file.type.startsWith('image/')) {
+      const imgEl = await loadDirectFileImage(objectUrl);
+      generatedScenes.push({ type: 'image', subtitle: '', media: imgEl, trimStart: 0, trimEnd: 5 });
+    }
+  }
+  renderScenesTimelineUI();
+}
+
 function loadDirectFileImage(url) {
   return new Promise((resolve) => {
     const img = new Image();
@@ -615,9 +819,7 @@ function loadVideoClipAsync(url) {
     video.src = url;
     video.playsInline = true;
     video.preload = 'auto';
-    video.onloadeddata = () => {
-      video.currentTime = 0.1;
-    };
+    video.onloadeddata = () => { video.currentTime = 0.1; };
     video.onseeked = () => resolve(video);
   });
 }
@@ -718,6 +920,7 @@ function exportAutoShortsVideo() {
     if (recorder.state !== 'inactive') recorder.stop();
   }, 6000);
 }
+
 /* =========================================================
    3. PRO PHOTO & THUMBNAIL STUDIO
    ========================================================= */
@@ -812,7 +1015,7 @@ function downloadEditedPhoto() {
 }
 
 /* =========================================================
-   4. AUTO CV BUILDER
+   4. EXECUTIVE AI-POWERED AUTO CV BUILDER (PREMIUM DESIGN)
    ========================================================= */
 function loadCVPhoto(event) {
   const file = event.target.files[0];
@@ -822,37 +1025,92 @@ function loadCVPhoto(event) {
   reader.readAsDataURL(file);
 }
 
-function generateAutoCV() {
+async function generateAutoCV() {
   const name = document.getElementById('cv-name').value.trim() || 'Anirban Mallick';
-  const role = document.getElementById('cv-role').value.trim() || 'Web Developer & AI Specialist';
+  const role = document.getElementById('cv-role').value.trim() || 'Full-Stack Web Developer & AI Specialist';
   const contact = document.getElementById('cv-contact').value.trim() || 'anirbanmallick330@gmail.com | +8801953679596 | Bangladesh';
   const edu = document.getElementById('cv-education').value.trim() || 'B.Sc. in Computer Science & Engineering';
-  const skills = document.getElementById('cv-skills').value.trim() || 'HTML, CSS, JavaScript, AI Tools, Problem Solving';
-  const exp = document.getElementById('cv-experience').value.trim() || 'Founder & Developer of SkillSphere AI Web Application';
+  const skillsRaw = document.getElementById('cv-skills').value.trim() || 'HTML5, CSS3, JavaScript, AI Integration, Problem Solving, Git & GitHub';
+  const expRaw = document.getElementById('cv-experience').value.trim() || 'Founder & Developer of SkillSphere AI Web Application';
   const theme = document.getElementById('cv-theme').value || '#1e3a8a';
 
-  const photoHtml = cvPhotoDataUrl ? `<img src="${cvPhotoDataUrl}" class="cv-photo-preview" style="border-color:${theme};">` : '';
+  const loader = document.getElementById('cv-loader');
+  const wrapper = document.getElementById('cv-result-wrapper');
   const paper = document.getElementById('cv-preview-paper');
 
+  loader.innerText = '✨ এআই আপনার জন্য প্রফেশনাল ও আন্তর্জাতিক মানের CV সাজাচ্ছে...';
+  loader.style.display = 'block';
+  wrapper.style.display = 'none';
+
+  // Use AI to write a polished executive summary and impactful project bullet points
+  let aiSummary = `Detail-oriented and innovative ${role} with strong expertise in ${skillsRaw}. Proven track record of designing scalable solutions, solving complex problems, and delivering high-impact digital products.`;
+  let aiExpBullets = `<li><strong>${expRaw}:</strong> Architected, developed, and deployed end-to-end features with focus on performance, usability, and clean code.</li><li>Collaborated on modern web workflows, optimization, and user-centric interface design.</li>`;
+
+  try {
+    const cvPrompt = `Write a professional 3-sentence CV Career Summary and 3 strong resume bullet points for a ${role} whose skills are (${skillsRaw}) and experience/projects are (${expRaw}). Format strictly as:\nSUMMARY: [3 sentences]\nBULLETS:\n- [Bullet 1]\n- [Bullet 2]\n- [Bullet 3]`;
+    const res = await callGeminiAPI(cvPrompt);
+    if (res && res.candidates && res.candidates[0]) {
+      const txt = res.candidates[0].content.parts[0].text;
+      const sumM = txt.match(/SUMMARY:\s*([\s\S]*?)(?=BULLETS:|$)/);
+      const bulM = txt.match(/BULLETS:\s*([\s\S]*)/);
+      if (sumM && sumM[1].trim()) aiSummary = sumM[1].trim();
+      if (bulM && bulM[1].trim()) {
+        const bLines = bulM[1].trim().split('\n').filter(l => l.trim().length > 2);
+        if (bLines.length > 0) {
+          aiExpBullets = bLines.map(l => `<li style="margin-bottom:6px;">${l.replace(/^[-*•]\s*/, '')}</li>`).join('');
+        }
+      }
+    }
+  } catch (e) {}
+
+  const skillBadges = skillsRaw.split(',').map(s => s.trim()).filter(Boolean).map(skill =>
+    `<span style="display:inline-block; background:${theme}15; color:${theme}; border:1px solid ${theme}40; padding:4px 11px; border-radius:20px; font-size:12.5px; font-weight:700; margin:3px 4px 3px 0;">${skill}</span>`
+  ).join('');
+
+  const photoHtml = cvPhotoDataUrl
+    ? `<img src="${cvPhotoDataUrl}" style="width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid #ffffff; box-shadow:0 4px 12px rgba(0,0,0,0.2);">`
+    : `<div style="width:84px; height:84px; border-radius:50%; background:rgba(255,255,255,0.18); color:#fff; display:flex; align-items:center; justify-content:center; font-size:32px; font-weight:800; border:2px solid rgba(255,255,255,0.5);">${name.charAt(0).toUpperCase()}</div>`;
+
   paper.innerHTML = `
-    <div class="cv-header-flex" style="border-bottom-color:${theme};">
+    <div style="background:linear-gradient(135deg, ${theme}, #0f172a); color:#ffffff; padding:26px 28px; border-radius:10px 10px 0 0; display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap;">
       <div>
-        <h1 style="color:${theme}; font-size:26px; margin-bottom:4px;">${name}</h1>
-        <p style="font-weight:700; font-size:15px; color:#334155;">${role}</p>
-        <p style="font-size:13px; color:#64748b; margin-top:4px;">${contact}</p>
+        <h1 style="font-size:28px; letter-spacing:0.5px; margin-bottom:4px; color:#ffffff;">${name}</h1>
+        <p style="font-size:15.5px; font-weight:600; color:#93c5fd; margin-bottom:8px;">${role}</p>
+        <p style="font-size:13px; color:#e2e8f0;">📍 ${contact}</p>
       </div>
       ${photoHtml}
     </div>
-    <h3 style="color:${theme};">Professional Summary</h3>
-    <p>Results-driven ${role} skilled in ${skills}, passionate about building impactful digital solutions.</p>
-    <h3 style="color:${theme};">Projects & Experience</h3>
-    <p>${exp}</p>
-    <h3 style="color:${theme};">Core Skills</h3>
-    <p>${skills}</p>
-    <h3 style="color:${theme};">Education</h3>
-    <p>${edu}</p>
+
+    <div style="padding:24px 28px; background:#ffffff; color:#1e293b; border-radius:0 0 10px 10px;">
+      <div style="margin-bottom:20px;">
+        <h3 style="color:${theme}; font-size:16px; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid ${theme}; padding-bottom:5px; margin-bottom:10px;">🎯 Professional Profile</h3>
+        <p style="font-size:14.5px; line-height:1.7; color:#334155;">${aiSummary}</p>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <h3 style="color:${theme}; font-size:16px; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid ${theme}; padding-bottom:5px; margin-bottom:10px;">💼 Experience & Key Projects</h3>
+        <p style="font-weight:700; font-size:15px; color:#0f172a; margin-bottom:6px;">${expRaw}</p>
+        <ul style="padding-left:20px; font-size:14px; color:#334155; line-height:1.65;">
+          ${aiExpBullets}
+        </ul>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px;">
+        <div>
+          <h3 style="color:${theme}; font-size:16px; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid ${theme}; padding-bottom:5px; margin-bottom:10px;">⚡ Core Competencies</h3>
+          <div>${skillBadges}</div>
+        </div>
+        <div>
+          <h3 style="color:${theme}; font-size:16px; text-transform:uppercase; letter-spacing:1px; border-bottom:2px solid ${theme}; padding-bottom:5px; margin-bottom:10px;">🎓 Education & Credentials</h3>
+          <p style="font-weight:700; font-size:14.5px; color:#0f172a;">${edu}</p>
+          <p style="font-size:13px; color:#64748b; margin-top:4px;">Languages: Bengali (Native), English (Professional)</p>
+        </div>
+      </div>
+    </div>
   `;
-  document.getElementById('cv-result-wrapper').style.display = 'block';
+
+  loader.style.display = 'none';
+  wrapper.style.display = 'block';
 }
 
 function printOrSaveCV() {
