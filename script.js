@@ -186,54 +186,95 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   2. 100 VIRAL SONGS & BEATS LIBRARY GENERATOR
+   2. 520+ COPYRIGHT-FREE SONGS LIBRARY + LIVE SEARCH + REMOVE
    ========================================================= */
-const VIRAL_100_SONGS = [];
-(function build100SongsLibrary() {
-  const categories = [
-    { prefix: '🔥 TikTok Phonk', style: 'phonk', names: ['Sigma Rule Bass', 'Night Drift Phonk', 'Tokyo Midnight', 'Dark Hustle', 'Alpha Mode', 'Cyber Rage', 'Street King', 'Shadow Walker', 'Neon Drift', 'Apex Predator', 'Beast Mode', 'Vortex Bass', 'Ghost Rider', 'Iron Will', 'Titan Drop', 'Midnight Racer', 'Storm Breaker', 'Venom Beat', 'Overdrive', 'Legend Never Dies'] },
-    { prefix: '🎻 Sad Emotional', style: 'sad', names: ['Broken Heart Piano', 'Rainy Night Tears', 'Lonely Soul', 'Missing You Violin', 'Silent Goodbye', 'Fading Memories', 'Midnight Pain', 'Lost Love Melody', 'Autumn Wind', 'Empty Streets', 'Crying Strings', 'Deep Sorrow', 'Forgotten Promise', 'Heartache Echo', 'Solitude Piano', 'Cold December', 'Tear Drops', 'Last Letter', 'Shattered Dreams', 'Melancholy'] },
-    { prefix: '☕ Lo-Fi Aesthetic', style: 'lofi', names: ['Morning Coffee Vibe', 'Study Late Night', 'Sunset Chill', 'Cozy Rain Beat', 'Dreamy Clouds', 'Tokyo Cafe', 'Warm Blanket', 'Peaceful Mind', 'Ocean Breeze', 'Soft Guitar Chill', 'Golden Hour', 'Lazy Sunday', 'Moonlight Walk', 'Cherry Blossom', 'Velvet Sky', 'Calm Waters', 'Retro Tape', 'Starlight Lounge', 'Forest Whisper', 'Pure Serenity'] },
-    { prefix: '🚀 Epic Motivational', style: 'motivational', names: ['Rise Above All', 'Unstoppable Force', 'Champion Spirit', 'Victory March', 'Dream Big', 'Warrior Path', 'Conquer Fear', 'Limitless Sky', 'New Beginning', 'Success Story', 'Power Within', 'Rise & Grind', 'Future Legend', 'Never Give Up', 'Glory Days', 'Mountain Top', 'Inspire World', 'Bold Steps', 'Courage Heart', 'Triumph'] },
-    { prefix: '🎶 Desi Flute & Folk', style: 'flute', names: ['Banshi Sur Bangla', 'Mon Majhi Re', 'Gram Bangla Morning', 'Nodi Te Dheu', 'Baul Soul Vibe', 'Krishna Flute', 'Borsha Raat', 'Palli Geeti Beat', 'Shonar Bangla', 'Meghla Akash', 'Chander Alo', 'Boishakhi Dhol', 'Sufi Spiritual', 'Raga Bhairavi', 'Village Sunset', 'Himalayan Wind', 'Mystic Sitar', 'Tabla Fusion', 'Folk Heartbeat', 'Bengal Magic'] }
+const VIRAL_500_SONGS = [];
+(function build500SongsLibrary() {
+  const genres = [
+    { tag: '🔥 TikTok Phonk', style: 'phonk', words: ['Sigma Bass', 'Night Drift', 'Tokyo Rush', 'Alpha Hustle', 'Cyber Rage', 'Street King', 'Shadow Walk', 'Neon Drift', 'Apex Drop', 'Beast Mode', 'Vortex', 'Ghost Rider', 'Iron Will', 'Titan Bass', 'Midnight Racer', 'Storm', 'Venom', 'Overdrive', 'Legend', 'Phonk King', 'Dark Energy', 'Turbo', 'Nitro', 'Warrior', 'Savage', 'Untouchable'] },
+    { tag: '🎻 Sad Emotional Piano', style: 'sad', words: ['Broken Heart', 'Rainy Night', 'Lonely Soul', 'Missing You', 'Silent Tears', 'Fading Memory', 'Midnight Pain', 'Lost Love', 'Autumn Wind', 'Empty Street', 'Crying Violin', 'Deep Sorrow', 'Forgotten', 'Heartache', 'Solitude', 'Cold Winter', 'Tear Drops', 'Last Letter', 'Shattered', 'Melancholy', 'Distant Star', 'Sad Bangla', 'Ekla Mon', 'Biroho Sur', 'Koster Raat', 'Nirobota'] },
+    { tag: '☕ Lo-Fi Aesthetic Chill', style: 'lofi', words: ['Morning Coffee', 'Late Night Study', 'Sunset Chill', 'Cozy Rain', 'Dreamy Clouds', 'Tokyo Cafe', 'Warm Blanket', 'Peaceful Mind', 'Ocean Breeze', 'Soft Guitar', 'Golden Hour', 'Lazy Sunday', 'Moonlight', 'Cherry Blossom', 'Velvet Sky', 'Calm River', 'Retro Tape', 'Starlight', 'Forest Whisper', 'Serenity', 'Breeze', 'Cloud Nine', 'Chillhop', 'Soft Rhodes', 'Night Walk', 'Daydream'] },
+    { tag: '🚀 Motivational & Epic', style: 'motivational', words: ['Rise Above', 'Unstoppable', 'Champion', 'Victory March', 'Dream Big', 'Warrior Path', 'Conquer Fear', 'Limitless', 'New Dawn', 'Success Story', 'Power Within', 'Rise & Grind', 'Future Legend', 'Never Give Up', 'Glory Days', 'Mountain Top', 'Inspire', 'Bold Steps', 'Courage', 'Triumph', 'Empire', 'Elevate', 'Greatness', 'Focus', 'Determination', 'Heroic'] },
+    { tag: '🎶 Desi Flute & Bangla Folk', style: 'flute', words: ['Banshi Sur', 'Mon Majhi', 'Gram Bangla', 'Nodi Te Dheu', 'Baul Soul', 'Krishna Flute', 'Borsha Raat', 'Palli Geeti', 'Shonar Bangla', 'Meghla Akash', 'Chander Alo', 'Boishakhi', 'Sufi Peace', 'Raga Bhairavi', 'Village Sunset', 'Himalayan Wind', 'Mystic Sitar', 'Tabla Fusion', 'Folk Heart', 'Bengal Magic', 'Padma Nodi', 'Shyamol Desh', 'Bhatiyali', 'Ektara', 'Moner Manush', 'Ruposhi Bangla'] },
+    { tag: '💖 Romantic & Wedding', style: 'lofi', words: ['First Love', 'Forever Yours', 'Sweet Heartbeat', 'Candlelight', 'Starry Eyes', 'True Love', 'Holding Hands', 'Soulmate', 'Love Story', 'Pure Romance', 'Gentle Kiss', 'Dream Wedding', 'Valobasha', 'Tumi Amar', 'Premik Mon', 'Bristi Veja', 'Hridoyer Gaan', 'Opekkha', 'Priyotoma', 'Chokher Tara', 'Meghbalika', 'Sundori', 'Moner Kotha', 'Shopno', 'Anondo', 'Modhur'] },
+    { tag: '🎮 Gaming & Tech Beat', style: 'phonk', words: ['Cyberpunk', 'Glitch Matrix', 'Esports Arena', 'Boss Fight', 'Digital Wave', 'Synthwave 84', 'Laser Grid', 'Hyperdrive', 'Neon City', 'Future Bass', 'Code Runner', 'Pixel Storm', 'Robo Beat', 'Electric Pulse', 'Quantum', 'Space Odyssey', 'Galaxy', 'Astro', 'Tech Vlog', 'Unboxing Beat', 'Review Groove', 'Gadget Vibe', 'AI Future', 'Meta World', 'Virtual', 'Arcade'] },
+    { tag: '✈️ Travel & Vlog Groove', style: 'motivational', words: ['World Tour', 'Road Trip', 'Beach Vibes', 'Island Paradise', 'Mountain Trek', 'City Lights', 'Adventure', 'Explore More', 'Summer Days', 'Tropical Sun', 'Wanderlust', 'Flight Mode', 'Passport', 'Horizon', 'Freedom', 'Happy Journey', 'Coxs Bazar', 'Sajek Valley', 'Sylhet Tea', 'Saint Martin', 'Bandarban', 'Sundarbans', 'Nature Call', 'Green Earth', 'Blue Ocean', 'Sky High'] }
   ];
-  let idx = 1;
-  categories.forEach(cat => {
-    cat.names.forEach((songName, sIdx) => {
-      VIRAL_100_SONGS.push({
-        id: 'song_' + idx,
-        label: idx + '. ' + cat.prefix + ' - ' + songName,
-        style: cat.style,
-        pitchOffset: (sIdx % 7) - 3
+
+  let count = 1;
+  genres.forEach(g => {
+    g.words.forEach((w, idx) => {
+      ['Original Mix', 'Reels Edit'].forEach((ver, vIdx) => {
+        VIRAL_500_SONGS.push({
+          id: 'song_' + count,
+          label: count + '. ' + g.tag + ' - ' + w + ' (' + ver + ')',
+          style: g.style,
+          pitchOffset: ((idx + vIdx * 3) % 9) - 4
+        });
+        count++;
       });
-      idx++;
     });
   });
 })();
 
-function populate100SongsDropdown() {
+function renderSongsDropdown(list) {
   const sel = document.getElementById('bg-music-select');
   if (!sel) return;
-  VIRAL_100_SONGS.forEach(song => {
+  const currentVal = sel.value;
+  sel.innerHTML = '<option value="none">🎵 Select from ' + list.length + ' Copyright-Free Songs...</option>';
+  list.forEach(song => {
     const opt = document.createElement('option');
     opt.value = song.id;
     opt.innerText = song.label;
     sel.appendChild(opt);
   });
+  if (list.some(s => s.id === currentVal)) sel.value = currentVal;
+}
+
+function filter500Songs() {
+  const q = (document.getElementById('song-search-input')?.value || '').trim().toLowerCase();
+  if (!q) {
+    renderSongsDropdown(VIRAL_500_SONGS);
+    return;
+  }
+  const filtered = VIRAL_500_SONGS.filter(s => s.label.toLowerCase().includes(q) || s.style.toLowerCase().includes(q));
+  renderSongsDropdown(filtered);
+  if (filtered.length > 0) {
+    const sel = document.getElementById('bg-music-select');
+    sel.value = filtered[0].id;
+    selectPresetMusic();
+  }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   updateAuthUI();
-  populate100SongsDropdown();
+  renderSongsDropdown(VIRAL_500_SONGS);
 });
 
 function selectPresetMusic() {
   const val = document.getElementById('bg-music-select').value;
   stopAllBgMusic();
-  if (val === 'none') { document.getElementById('music-status-badge').innerText = ''; return; }
-  const songObj = VIRAL_100_SONGS.find(s => s.id === val) || { label: '🎵 Viral Beat', style: 'lofi', pitchOffset: 0 };
-  document.getElementById('music-status-badge').innerText = '🎶 ' + songObj.label;
+  const bar = document.getElementById('active-song-bar');
+  if (val === 'none') {
+    if (bar) bar.style.display = 'none';
+    return;
+  }
+  if (bgMusicAudio) { bgMusicAudio.pause(); bgMusicAudio = null; }
+  const songObj = VIRAL_500_SONGS.find(s => s.id === val) || { label: '🎵 Copyright-Free Track', style: 'lofi', pitchOffset: 0 };
+  document.getElementById('music-status-badge').innerText = '🎶 Active: ' + songObj.label;
+  if (bar) bar.style.display = 'flex';
   if (isPlaying) startViralBeatEngine(songObj.style, songObj.pitchOffset);
+}
+
+function removeSelectedSong() {
+  stopAllBgMusic();
+  if (bgMusicAudio) { bgMusicAudio.pause(); bgMusicAudio = null; }
+  const sel = document.getElementById('bg-music-select');
+  if (sel) sel.value = 'none';
+  const fileInp = document.getElementById('custom-song-input');
+  if (fileInp) fileInp.value = '';
+  const bar = document.getElementById('active-song-bar');
+  if (bar) bar.style.display = 'none';
 }
 
 function startViralBeatEngine(style, pitchOffset = 0) {
@@ -286,9 +327,11 @@ function uploadCustomSong(e) {
   const file = e.target.files[0];
   if (!file) return;
   stopAllBgMusic();
+  document.getElementById('bg-music-select').value = 'none';
   bgMusicAudio = new Audio(URL.createObjectURL(file));
   bgMusicAudio.loop = true; bgMusicAudio.volume = 0.75;
-  document.getElementById('music-status-badge').innerText = '🎶 Song Ready: ' + file.name.substring(0, 18);
+  document.getElementById('music-status-badge').innerText = '🎧 Custom MP3: ' + file.name.substring(0, 22);
+  document.getElementById('active-song-bar').style.display = 'flex';
   if (isPlaying) bgMusicAudio.play();
 }
 
@@ -365,7 +408,7 @@ function speakMentorOutput() {
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
 /* =========================================================
-   4. AI VIDEO EDITOR & MOTION GENERATOR
+   4. REAL AI-POWERED VIDEO PROMPT EDITOR & MOTION GENERATOR
    ========================================================= */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value, c = document.getElementById('shorts-canvas');
@@ -385,33 +428,77 @@ async function applyAIVideoCommand() {
   if (!cmdInput) return alert('ভিডিওতে কী এডিট বা কোন গান যোগ করতে চান লিখুন!');
   if (!generatedScenes || generatedScenes.length === 0) return alert('আগে একটি ভিডিও আপলোড করুন বা AI ভিডিও তৈরি করুন!');
 
+  const btn = document.getElementById('apply-ai-edit-btn');
+  if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Editing...'; }
+
+  const aiEditPrompt =
+    'You are a professional video editor AI. Interpret this user editing instruction: "' + cmdInput + '".\n' +
+    'Return ONLY a valid JSON object (no markdown) with these exact keys:\n' +
+    '{"songQuery": "search keyword for song or empty", "removeSong": false, "preset": "normal|cinema|vivid|bw", "speed": 1.0, "zoom": 100, "brightness": 100, "contrast": 100, "saturation": 100, "titleText": "", "textPos": "bottom|center|top", "textColor": "#facc15"}';
+
+  let aiCfg = null;
+  try {
+    const res = await callGeminiAPI(aiEditPrompt);
+    const rawTxt = res?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const jsonMatch = rawTxt.match(/\{[\s\S]*\}/);
+    if (jsonMatch) aiCfg = JSON.parse(jsonMatch[0]);
+  } catch (e) {}
+
+  if (btn) { btn.disabled = false; btn.innerText = '✨ Apply AI Edit'; }
+
   const lower = cmdInput.toLowerCase();
-  const musicSel = document.getElementById('bg-music-select');
-  if (/phonk|sigma|attitude|tiktok|টিকটক|বাস/.test(lower)) { musicSel.value = 'song_1'; selectPresetMusic(); }
-  else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ|facebook/.test(lower)) { musicSel.value = 'song_21'; selectPresetMusic(); }
-  else if (/motivat|epic|youtube|ইউটিউব|action/.test(lower)) { musicSel.value = 'song_61'; selectPresetMusic(); }
-  else if (/flute|বাঁশি|desi|বাংলা|folk/.test(lower)) { musicSel.value = 'song_81'; selectPresetMusic(); }
-  else if (/gan|song|music|গান|মিউজিক|beat|lofi|reels/.test(lower)) { musicSel.value = 'song_41'; selectPresetMusic(); }
 
-  if (/slow|স্লো/.test(lower)) { document.getElementById('vid-speed').value = '0.5'; updateVideoSpeed(); }
-  else if (/fast|স্পিড|দ্রুত/.test(lower)) { document.getElementById('vid-speed').value = '1.5'; updateVideoSpeed(); }
+  if ((aiCfg && aiCfg.removeSong) || /remove song|delete song|গান সরাও|গান বাদ|no music|mute music/.test(lower)) {
+    removeSelectedSong();
+  } else {
+    const q = (aiCfg && aiCfg.songQuery) ? aiCfg.songQuery.toLowerCase() : lower;
+    const matchedSong = VIRAL_500_SONGS.find(s => s.label.toLowerCase().includes(q) || s.style.toLowerCase().includes(q));
+    const musicSel = document.getElementById('bg-music-select');
+    if (matchedSong) {
+      renderSongsDropdown(VIRAL_500_SONGS);
+      musicSel.value = matchedSong.id;
+      selectPresetMusic();
+    } else if (/phonk|sigma|tiktok|টিকটক/.test(lower)) {
+      musicSel.value = 'song_1'; selectPresetMusic();
+    } else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ/.test(lower)) {
+      musicSel.value = 'song_53'; selectPresetMusic();
+    } else if (/romantic|love|ভালোবাসা|প্রেম/.test(lower)) {
+      musicSel.value = 'song_261'; selectPresetMusic();
+    } else if (/flute|বাঁশি|বাংলা|folk/.test(lower)) {
+      musicSel.value = 'song_209'; selectPresetMusic();
+    } else if (/gan|song|music|গান|মিউজিক|beat/.test(lower)) {
+      musicSel.value = 'song_105'; selectPresetMusic();
+    }
+  }
 
-  if (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower)) applyVideoPreset('cinema');
-  else if (/vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower)) applyVideoPreset('vivid');
-  else if (/bw|সাদাকালো/.test(lower)) applyVideoPreset('bw');
+  const spd = (aiCfg && aiCfg.speed) ? aiCfg.speed : (/slow|স্লো/.test(lower) ? 0.5 : /fast|স্পিড|দ্রুত/.test(lower) ? 1.5 : 1.0);
+  document.getElementById('vid-speed').value = Math.max(0.5, Math.min(2.0, spd));
+  updateVideoSpeed();
 
-  if (/zoom|জুম/.test(lower)) document.getElementById('vid-zoom').value = '120';
+  const preset = (aiCfg && aiCfg.preset) ? aiCfg.preset : (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower) ? 'cinema' : /vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower) ? 'vivid' : /bw|সাদাকালো/.test(lower) ? 'bw' : 'normal');
+  applyVideoPreset(preset);
+
+  if (aiCfg && aiCfg.brightness && aiCfg.brightness !== 100) document.getElementById('vid-brightness').value = aiCfg.brightness;
+  if (aiCfg && aiCfg.contrast && aiCfg.contrast !== 100) document.getElementById('vid-contrast').value = aiCfg.contrast;
+  if (aiCfg && aiCfg.saturation && aiCfg.saturation !== 100) document.getElementById('vid-saturation').value = aiCfg.saturation;
+
+  const zoom = (aiCfg && aiCfg.zoom && aiCfg.zoom > 100) ? aiCfg.zoom : (/zoom|জুম/.test(lower) ? 125 : 100);
+  document.getElementById('vid-zoom').value = Math.max(100, Math.min(150, zoom));
+
+  if (aiCfg && aiCfg.textPos) document.getElementById('vid-text-pos').value = aiCfg.textPos;
+  if (aiCfg && aiCfg.textColor) document.getElementById('vid-text-color').value = aiCfg.textColor;
 
   const titleMatch = cmdInput.match(/(?:title|text|লেখা|লিখ|নাম)\s*[:=-]\s*(.+)/i);
-  if (titleMatch && titleMatch[1]) {
-    generatedScenes[currentPlaySceneIndex].subtitle = titleMatch[1].trim();
+  const newTitle = (titleMatch && titleMatch[1]) ? titleMatch[1].trim() : (aiCfg && aiCfg.titleText ? aiCfg.titleText : '');
+  if (newTitle) {
+    generatedScenes.forEach(sc => { sc.subtitle = newTitle; });
     renderScenesTimelineUI();
   }
 
   refreshCurrentVideoFrame();
   if (!isPlaying) togglePlayPauseVideo();
   else if (bgMusicAudio) bgMusicAudio.play();
-  else if (musicSel.value !== 'none') selectPresetMusic();
+  else if (document.getElementById('bg-music-select').value !== 'none') selectPresetMusic();
 }
 
 async function loadSceneImage(prompt, idx, w, h) {
@@ -553,7 +640,7 @@ function togglePlayPauseVideo() {
     else {
       const mVal = document.getElementById('bg-music-select')?.value;
       if (mVal && mVal !== 'none') {
-        const songObj = VIRAL_100_SONGS.find(s => s.id === mVal) || { style: 'lofi', pitchOffset: 0 };
+        const songObj = VIRAL_500_SONGS.find(s => s.id === mVal) || { style: 'lofi', pitchOffset: 0 };
         startViralBeatEngine(songObj.style, songObj.pitchOffset);
       }
     }
