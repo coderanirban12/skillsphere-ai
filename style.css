@@ -887,3 +887,11 @@ footer {
     height: auto !important;
   }
 }
+/* লগইন না করা পর্যন্ত পেছনের ওয়েবসাইট সম্পূর্ণ ঢেকে রাখবে */
+#auth-modal.gate-locked {
+  background: radial-gradient(circle at top, #1e1b4b 0%, #020617 100%) !important;
+  backdrop-filter: none !important;
+}
+#auth-modal.gate-locked .auth-close-btn {
+  display: none !important;
+}
