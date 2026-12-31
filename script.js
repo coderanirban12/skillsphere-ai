@@ -9,13 +9,26 @@ function installPWAApp() {
   else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
 }
 
-/* AUTH SYSTEM (GOOGLE, FACEBOOK & EMAIL) */
-function getSavedUser() { try { return JSON.parse(localStorage.getItem('skillsphere_user') || 'null'); } catch (e) { return null; } }
+/* =========================================================
+   1. FULL-SCREEN AUTH GATE SYSTEM (OPENS ONLY AFTER LOGIN)
+   ========================================================= */
+function getSavedUser() {
+  try { return JSON.parse(localStorage.getItem('skillsphere_user') || 'null'); } catch (e) { return null; }
+}
+
 function updateAuthUI() {
   const user = getSavedUser();
-  const navBtn = document.getElementById('auth-nav-btn'), badge = document.getElementById('user-credit-badge');
-  const guest = document.getElementById('auth-guest-view'), prof = document.getElementById('auth-profile-view');
+  const navBtn = document.getElementById('auth-nav-btn');
+  const badge = document.getElementById('user-credit-badge');
+  const guest = document.getElementById('auth-guest-view');
+  const prof = document.getElementById('auth-profile-view');
+  const authModal = document.getElementById('auth-modal');
+
   if (user) {
+    if (authModal) {
+      authModal.classList.remove('gate-locked');
+      authModal.style.display = 'none';
+    }
     if (navBtn) navBtn.innerHTML = '👤 ' + user.name.split(' ')[0];
     if (badge) badge.innerText = user.isPro ? '👑 Pro Unlimited' : '🎁 15 Days Free Trial';
     if (guest) guest.style.display = 'none';
@@ -31,26 +44,56 @@ function updateAuthUI() {
     if (navBtn) navBtn.innerHTML = '🔐 Log In';
     if (guest) guest.style.display = 'block';
     if (prof) prof.style.display = 'none';
+    if (authModal) {
+      authModal.classList.add('gate-locked');
+      authModal.style.display = 'flex';
+    }
   }
 }
-function openAuthModal() { updateAuthUI(); document.getElementById('auth-modal').style.display = 'flex'; }
-function closeModal(id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
+
+function openAuthModal() {
+  const user = getSavedUser();
+  const authModal = document.getElementById('auth-modal');
+  if (user) {
+    authModal.classList.remove('gate-locked');
+    document.getElementById('auth-guest-view').style.display = 'none';
+    document.getElementById('auth-profile-view').style.display = 'block';
+  } else {
+    authModal.classList.add('gate-locked');
+    document.getElementById('auth-guest-view').style.display = 'block';
+    document.getElementById('auth-profile-view').style.display = 'none';
+  }
+  authModal.style.display = 'flex';
+}
+
+function closeModal(id) {
+  if (id === 'auth-modal' && !getSavedUser()) return;
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'none';
+}
+
 function handleSocialLogin(provider) {
   const name = prompt(provider + ' Account নাম লিখুন:', provider === 'Google' ? 'Anirban Mallick' : 'SkillSphere Creator');
   if (!name || !name.trim()) return;
   const email = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '') + '@' + provider.toLowerCase() + '.com';
   localStorage.setItem('skillsphere_user', JSON.stringify({ name: name.trim(), email, provider, isPro: false }));
-  updateAuthUI(); closeModal('auth-modal');
+  updateAuthUI();
 }
+
 function handleEmailLogin(e) {
   e.preventDefault();
   const name = document.getElementById('auth-name-input').value.trim();
   const email = document.getElementById('auth-email-input').value.trim();
   if (!name || !email) return;
   localStorage.setItem('skillsphere_user', JSON.stringify({ name, email, provider: 'Email ID', isPro: false }));
-  updateAuthUI(); closeModal('auth-modal');
+  updateAuthUI();
 }
-function logoutUser() { localStorage.removeItem('skillsphere_user'); updateAuthUI(); closeModal('auth-modal'); }
+
+function logoutUser() {
+  localStorage.removeItem('skillsphere_user');
+  updateAuthUI();
+}
+
 function openPaymentModal() { document.getElementById('payment-modal').style.display = 'flex'; }
 function activateProWithTrx() {
   if (document.getElementById('trx-id-input').value.trim().length < 5) return alert('সঠিক Transaction ID দিন!');
@@ -86,7 +129,9 @@ function toggleLanguage() {
   document.getElementById('ask-btn').innerText = currentLang === 'bn' ? 'উত্তর জানুন ✨' : 'Ask AI ✨';
 }
 
-/* 1. SMART AI ASSISTANT & MENTOR */
+/* =========================================================
+   2. SMART AI ASSISTANT & MENTOR (DETAILED STEPS + EXAMPLES)
+   ========================================================= */
 async function callGeminiAPI(promptText) {
   try {
     const res = await fetch('/.netlify/functions/gemini', {
@@ -158,7 +203,9 @@ function speakMentorOutput() {
 }
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
-/* 2. PRO AI MOTION VIDEO GENERATOR & HD VIDEO EDITOR */
+/* =========================================================
+   3. PRO AI MOTION VIDEO GENERATOR & HD VIDEO EDITOR
+   ========================================================= */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value;
   const c = document.getElementById('shorts-canvas');
@@ -409,7 +456,9 @@ function exportAutoShortsVideo() {
   rec.start(); stopVideoPlayback(); togglePlayPauseVideo(); setTimeout(() => rec.stop(), 6000);
 }
 
-/* 3. PHOTO STUDIO */
+/* =========================================================
+   4. PRO PHOTO & THUMBNAIL STUDIO
+   ========================================================= */
 function loadImageToEditor(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = ev => {
@@ -440,7 +489,9 @@ function applyPreset(t) {
 function resetEditor() { ['brightness', 'contrast', 'saturation'].forEach(id => document.getElementById(id).value = 100); applyFilters(); }
 function downloadEditedPhoto() { const a = document.createElement('a'); a.download = 'SkillSphere-Photo.png'; a.href = document.getElementById('editor-canvas').toDataURL(); a.click(); }
 
-/* 4. EXECUTIVE AUTO CV BUILDER */
+/* =========================================================
+   5. EXECUTIVE AUTO CV BUILDER
+   ========================================================= */
 function loadCVPhoto(e) { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = ev => cvPhotoDataUrl = ev.target.result; r.readAsDataURL(f); } }
 async function generateAutoCV() {
   const name = document.getElementById('cv-name').value.trim() || 'Anirban Mallick';
@@ -467,7 +518,9 @@ async function generateAutoCV() {
 function printOrSaveCV() { window.print(); }
 function copyCVText() { navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText); alert('CV Copied!'); }
 
-/* 5. FREE AI IMAGE CREATOR */
+/* =========================================================
+   6. FREE AI IMAGE CREATOR
+   ========================================================= */
 function handleRefImageSelect(e) {
   const f = e.target.files[0]; if (!f) return;
   document.getElementById('ref-img-label').innerText = '✅ ' + f.name.substring(0, 12);
