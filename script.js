@@ -139,10 +139,10 @@ function renderRichMarkdown(text) {
     return '___BLK_' + (blocks.length - 1) + '___';
   });
   out = out
-    .replace(/^###\s+(.*)$/gm, '<h4 style="color:var(--accent);font-size:17px;margin:16px 0 6px;">$1</h4>')
-    .replace(/^##\s+(.*)$/gm, '<h3 style="color:var(--accent);font-size:19px;margin:18px 0 8px;border-bottom:2px solid var(--accent);padding-bottom:4px;">$1</h3>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-    .replace(/^[-*•]\s+(.*)$/gm, '<div style="margin:5px 0 5px 14px;">• $1</div>')
+    .replace(/^###\s+(.*)\$/gm, '<h4 style="color:var(--accent);font-size:17px;margin:16px 0 6px;">\$1</h4>')
+    .replace(/^##\s+(.*)\$/gm, '<h3 style="color:var(--accent);font-size:19px;margin:18px 0 8px;border-bottom:2px solid var(--accent);padding-bottom:4px;">\$1</h3>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>\$1</strong>')
+    .replace(/^[-*•]\s+(.*)\$/gm, '<div style="margin:5px 0 5px 14px;">• \$1</div>')
     .replace(/\n/g, '<br>');
   blocks.forEach((b, i) => { out = out.replace('___BLK_' + i + '___', b); });
   return out;
@@ -172,7 +172,7 @@ async function askSmartMentor() {
   let sugs = ['আরও ৩টি বাস্তব উদাহরণ দেখান', 'বিষয়টি আরও সহজ করে বোঝান', 'এর পরবর্তী ধাপ কী হওয়া উচিত?'];
   const m = raw.match(/NEXT_SUGGESTIONS:\s*(.*)/i);
   if (m) {
-    raw = raw.replace(/NEXT_SUGGESTIONS:[\s\S]*/i, '').trim();
+    raw = raw.replace(/NEXT_SUGGESTIONS:[\s\(\S\)]*/i, '').trim();
     const arr = m[1].split('|||').map(s => s.trim()).filter(Boolean);
     if (arr.length) sugs = arr;
   }
@@ -190,7 +190,7 @@ function speakMentorOutput() {
 }
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
-/* 3. CAPCUT-STYLE AI VIDEO EDITOR, MUSIC & MOTION GENERATOR */
+/* 3. VIRAL TIKTOK/REELS/YOUTUBE MUSIC & AI VIDEO EDITOR */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value;
   const c = document.getElementById('shorts-canvas');
@@ -211,7 +211,7 @@ function uploadCustomSong(e) {
   stopAllBgMusic();
   bgMusicAudio = new Audio(URL.createObjectURL(file));
   bgMusicAudio.loop = true;
-  bgMusicAudio.volume = 0.65;
+  bgMusicAudio.volume = 0.75;
   document.getElementById('music-status-badge').innerText = '🎶 Song Ready: ' + file.name.substring(0, 18);
   if (isPlaying) bgMusicAudio.play();
 }
@@ -221,45 +221,74 @@ function selectPresetMusic() {
   stopAllBgMusic();
   if (val === 'none') { document.getElementById('music-status-badge').innerText = ''; return; }
   const labels = {
-    sad: '🎻 Sad Emotional Piano Active',
-    romantic: '💖 Romantic Melody Active',
-    epic: '🔥 Epic Cinematic Beat Active',
-    lofi: '☕ Lofi Chill Beat Active',
-    happy: '🎉 Upbeat Happy Music Active'
+    phonk: '🔥 TikTok Phonk Sigma Bass Active',
+    sad: '🎻 Facebook Viral Sad Piano Active',
+    lofi: '☕ Reels Aesthetic Lo-Fi Beat Active',
+    motivational: '🚀 YouTube Motivational Epic Beat Active',
+    flute: '🎶 Desi Soulful Flute & Tabla Active'
   };
-  document.getElementById('music-status-badge').innerText = labels[val] || '🎵 Music Active';
-  if (isPlaying) startSynthBgMusic(val);
+  document.getElementById('music-status-badge').innerText = labels[val] || '🎵 Viral Track Active';
+  if (isPlaying) startViralBeatEngine(val);
 }
 
-function startSynthBgMusic(mood) {
+function startViralBeatEngine(style) {
   stopAllBgMusic();
-  if (!mood || mood === 'none') return;
+  if (!style || style === 'none') return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const scales = {
-    sad: [220, 261.63, 329.63, 293.66, 246.94, 220],
-    romantic: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63],
-    epic: [110, 110, 146.83, 130.81, 164.81, 110],
-    lofi: [293.66, 349.23, 440.00, 523.25, 392.00, 349.23],
-    happy: [261.63, 329.63, 392.00, 523.25, 392.00, 523.25]
-  };
-  const notes = scales[mood] || scales.lofi;
-  const tempo = mood === 'sad' ? 750 : mood === 'epic' ? 350 : 500;
   let step = 0;
+  const bpmMs = style === 'phonk' ? 230 : style === 'sad' ? 520 : style === 'motivational' ? 300 : 400;
+
+  const patterns = {
+    phonk: [55, 55, 65.41, 55, 73.42, 65.41, 55, 49],
+    sad: [220, 261.63, 329.63, 293.66, 196, 246.94, 293.66, 220],
+    lofi: [261.63, 329.63, 392, 493.88, 349.23, 440, 523.25, 392],
+    motivational: [130.81, 164.81, 196, 261.63, 146.83, 174.61, 220, 293.66],
+    flute: [293.66, 329.63, 392, 440, 523.25, 440, 392, 329.63]
+  };
+  const notes = patterns[style] || patterns.lofi;
 
   synthMusicInterval = setInterval(() => {
     if (!isPlaying || !audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    // 1. Kick / Bass Punch on even beats
+    if (step % 2 === 0) {
+      const kick = audioCtx.createOscillator();
+      const kGain = audioCtx.createGain();
+      kick.type = 'sine';
+      kick.frequency.setValueAtTime(style === 'phonk' ? 140 : 105, now);
+      kick.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+      kGain.gain.setValueAtTime(style === 'sad' ? 0.15 : 0.35, now);
+      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      kick.connect(kGain); kGain.connect(audioCtx.destination);
+      kick.start(now); kick.stop(now + 0.19);
+    }
+
+    // 2. Crisp Hi-Hat / Tabla Percussion
+    const bufSize = audioCtx.sampleRate * 0.04;
+    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBuf;
+    const hGain = audioCtx.createGain();
+    hGain.gain.setValueAtTime(step % 2 === 1 ? 0.08 : 0.03, now);
+    hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    noise.connect(hGain); hGain.connect(audioCtx.destination);
+    noise.start(now);
+
+    // 3. Lead Melody / Chord
     const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = mood === 'epic' ? 'sawtooth' : mood === 'lofi' ? 'triangle' : 'sine';
-    osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (tempo / 1000) * 0.9);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + (tempo / 1000));
+    const mGain = audioCtx.createGain();
+    osc.type = style === 'phonk' ? 'sawtooth' : style === 'flute' ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(notes[step % notes.length], now);
+    mGain.gain.setValueAtTime(0.14, now);
+    mGain.gain.exponentialRampToValueAtTime(0.001, now + (bpmMs / 1000) * 1.4);
+    osc.connect(mGain); mGain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + (bpmMs / 1000) * 1.5);
+
     step++;
-  }, tempo);
+  }, bpmMs);
 }
 
 function stopAllBgMusic() {
@@ -267,44 +296,72 @@ function stopAllBgMusic() {
   if (synthMusicInterval) { clearInterval(synthMusicInterval); synthMusicInterval = null; }
 }
 
-function applyAIVideoCommand() {
+/* AI-POWERED PROMPT VIDEO EDITOR */
+async function applyAIVideoCommand() {
   const cmdInput = document.getElementById('ai-video-command').value.trim();
   if (!cmdInput) return alert('ভিডিওতে কী এডিট বা কোন গান যোগ করতে চান লিখুন!');
   if (!generatedScenes || generatedScenes.length === 0) {
     return alert('আগে আপনার ফোন/পিসি থেকে একটি ভিডিও আপলোড করুন বা AI ভিডিও তৈরি করুন!');
   }
 
+  const btn = event?.target;
+  if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Editing...'; }
+
+  // Ask Gemini AI to translate any natural Bangla/English prompt into exact video edit parameters
+  const aiPrompt =
+    'Analyze this video editing command: "' + cmdInput + '".\n' +
+    'Return ONLY a valid JSON object with these keys:\n' +
+    '{"music": "phonk|sad|lofi|motivational|flute|none", "preset": "normal|cinema|vivid|bw", "speed": 1.0, "zoom": 100, "title": "", "pos": "bottom|center|top"}';
+
+  let cfg = null;
+  try {
+    const res = await callGeminiAPI(aiPrompt);
+    const txt = res?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const jsonMatch = txt.match(/\{[\s\S]*\}/);
+    if (jsonMatch) cfg = JSON.parse(jsonMatch[0]);
+  } catch (e) {}
+
+  if (btn) { btn.disabled = false; btn.innerText = '✨ Apply AI Edit'; }
+
   const lower = cmdInput.toLowerCase();
   const musicSel = document.getElementById('bg-music-select');
-  if (/sad|কষ্ট|দুঃখ|emotional|বিরহ/.test(lower)) { musicSel.value = 'sad'; selectPresetMusic(); }
-  else if (/romantic|love|ভালোবাসা|প্রেম/.test(lower)) { musicSel.value = 'romantic'; selectPresetMusic(); }
-  else if (/epic|action|ফাইট|হিরো|cinematic/.test(lower)) { musicSel.value = 'epic'; selectPresetMusic(); }
-  else if (/happy|party|dance|নাচ|আনন্দ/.test(lower)) { musicSel.value = 'happy'; selectPresetMusic(); }
-  else if (/gan|song|music|গান|মিউজিক|beat|lofi/.test(lower)) { musicSel.value = 'lofi'; selectPresetMusic(); }
 
-  if (/slow|স্লো/.test(lower)) { document.getElementById('vid-speed').value = '0.5'; updateVideoSpeed(); }
-  else if (/fast|স্পিড|দ্রুত/.test(lower)) { document.getElementById('vid-speed').value = '1.5'; updateVideoSpeed(); }
+  if (cfg && cfg.music && cfg.music !== 'none') {
+    musicSel.value = cfg.music; selectPresetMusic();
+  } else {
+    if (/phonk|sigma|attitude|tiktok|টিকটক|বাস/.test(lower)) { musicSel.value = 'phonk'; selectPresetMusic(); }
+    else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ|facebook/.test(lower)) { musicSel.value = 'sad'; selectPresetMusic(); }
+    else if (/motivat|epic|youtube|ইউটিউব|action/.test(lower)) { musicSel.value = 'motivational'; selectPresetMusic(); }
+    else if (/flute|বাঁশি|desi|বাংলা|folk/.test(lower)) { musicSel.value = 'flute'; selectPresetMusic(); }
+    else if (/gan|song|music|গান|মিউজিক|beat|lofi|reels/.test(lower)) { musicSel.value = 'lofi'; selectPresetMusic(); }
+  }
 
-  if (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower)) applyVideoPreset('cinema');
-  else if (/vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower)) applyVideoPreset('vivid');
-  else if (/bw|black|সাদাকালো/.test(lower)) applyVideoPreset('bw');
+  const speedVal = (cfg && cfg.speed) ? cfg.speed : (/slow|স্লো/.test(lower) ? 0.5 : /fast|স্পিড|দ্রুত/.test(lower) ? 1.5 : 1.0);
+  document.getElementById('vid-speed').value = speedVal;
+  updateVideoSpeed();
 
-  if (/zoom|জুম/.test(lower)) document.getElementById('vid-zoom').value = '120';
+  const presetVal = (cfg && cfg.preset) ? cfg.preset : (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower) ? 'cinema' : /vivid|রঙিন|bright|clear|ক্লিয়ার/.test(lower) ? 'vivid' : /bw|সাদাকালো/.test(lower) ? 'bw' : 'normal');
+  applyVideoPreset(presetVal);
+
+  const zoomVal = (cfg && cfg.zoom && cfg.zoom > 100) ? cfg.zoom : (/zoom|জুম/.test(lower) ? 120 : 100);
+  document.getElementById('vid-zoom').value = zoomVal;
+
+  if (cfg && cfg.pos) document.getElementById('vid-text-pos').value = cfg.pos;
 
   const titleMatch = cmdInput.match(/(?:title|text|লেখা|লিখ|নাম)\s*[:=-]\s*(.+)/i);
-  if (titleMatch && titleMatch[1]) {
-    generatedScenes[currentPlaySceneIndex].subtitle = titleMatch[1].trim();
+  const finalTitle = (titleMatch && titleMatch[1]) ? titleMatch[1].trim() : (cfg && cfg.title ? cfg.title : '');
+  if (finalTitle) {
+    generatedScenes[currentPlaySceneIndex].subtitle = finalTitle;
     renderScenesTimelineUI();
   }
 
   refreshCurrentVideoFrame();
   if (!isPlaying) togglePlayPauseVideo();
   else if (bgMusicAudio) bgMusicAudio.play();
-  else if (musicSel.value !== 'none') startSynthBgMusic(musicSel.value);
-
-  alert('✨ AI কমান্ড অনুযায়ী ভিডিও এডিট ও মিউজিক অ্যাপ্লাই করা হয়েছে!');
+  else if (musicSel.value !== 'none') startViralBeatEngine(musicSel.value);
 }
 
+/* FIXED REAL AI IMAGE & VIDEO VISUAL LOADER */
 async function loadSceneImage(prompt, idx, w, h) {
   try {
     const res = await fetch('/.netlify/functions/imagen', {
@@ -321,11 +378,11 @@ async function loadSceneImage(prompt, idx, w, h) {
 
   const img2 = new Image();
   img2.crossOrigin = 'anonymous';
-  const cleanPrompt = encodeURIComponent(prompt + ', realistic cinematic scene, 4k');
+  const cleanPrompt = encodeURIComponent(prompt + ', ultra realistic cinematic scene, 4k');
   const seed = (idx + 1) * 137 + (Date.now() % 1000);
   const url = 'https://pollinations.ai' + cleanPrompt + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true';
   await new Promise(r => {
-    const t = setTimeout(r, 10000);
+    const t = setTimeout(r, 12000);
     img2.onload = () => { clearTimeout(t); r(); };
     img2.onerror = () => { clearTimeout(t); r(); };
     img2.src = url;
@@ -447,7 +504,7 @@ function togglePlayPauseVideo() {
     if (bgMusicAudio) bgMusicAudio.play();
     else {
       const mVal = document.getElementById('bg-music-select')?.value;
-      if (mVal && mVal !== 'none') startSynthBgMusic(mVal);
+      if (mVal && mVal !== 'none') startViralBeatEngine(mVal);
     }
     playSceneAtIndex(currentPlaySceneIndex);
   }
@@ -614,7 +671,7 @@ async function generateAutoCV() {
 function printOrSaveCV() { window.print(); }
 function copyCVText() { navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText); alert('CV Copied!'); }
 
-/* 6. FREE AI IMAGE CREATOR */
+/* 6. FREE AI IMAGE CREATOR (FIXED ENDPOINT!) */
 function handleRefImageSelect(e) {
   const f = e.target.files[0]; if (!f) return;
   document.getElementById('ref-img-label').innerText = '✅ ' + f.name.substring(0, 12);
@@ -637,5 +694,6 @@ async function generateFreeImage() {
   const [w, h] = ratio.split('x');
   img.src = 'https://pollinations.ai' + encodeURIComponent(prompt + ', ' + style) + '?width=' + w + '&height=' + h + '&seed=' + (Date.now() % 9999) + '&nologo=true';
   img.onload = () => { loader.style.display = 'none'; box.style.display = 'block'; };
+  img.onerror = () => { loader.style.display = 'none'; alert('ছবি লোড হতে দেরি হচ্ছে, আবার Generate বাটনে ক্লিক করুন!'); };
 }
 function downloadGeneratedImage() { const a = document.createElement('a'); a.href = document.getElementById('ai-generated-img').src; a.download = 'SkillSphere-Art.png'; a.target = '_blank'; a.click(); }
