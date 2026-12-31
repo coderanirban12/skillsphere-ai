@@ -2,6 +2,7 @@ let currentLang = 'en', uploadedImage = null, generatedScenes = [], selectedDura
 let cvPhotoDataUrl = null, refImageBase64 = null, isPlaying = false, currentPlaySceneIndex = 0;
 let activePlaybackAnimId = null, sceneStartTimeMs = 0, customVoiceBlobUrl = null, customVoiceAudio = null;
 let mediaRecorderVoice = null, voiceChunks = [], isRecordingVoice = false, deferredPrompt = null;
+let bgMusicAudio = null, synthMusicInterval = null, audioCtx = null;
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
 function installPWAApp() {
@@ -9,9 +10,7 @@ function installPWAApp() {
   else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
 }
 
-/* =========================================================
-   1. FULL-SCREEN AUTH GATE SYSTEM (OPENS ONLY AFTER LOGIN)
-   ========================================================= */
+/* 1. FULL-SCREEN AUTH GATE SYSTEM */
 function getSavedUser() {
   try { return JSON.parse(localStorage.getItem('skillsphere_user') || 'null'); } catch (e) { return null; }
 }
@@ -25,10 +24,7 @@ function updateAuthUI() {
   const authModal = document.getElementById('auth-modal');
 
   if (user) {
-    if (authModal) {
-      authModal.classList.remove('gate-locked');
-      authModal.style.display = 'none';
-    }
+    if (authModal) { authModal.classList.remove('gate-locked'); authModal.style.display = 'none'; }
     if (navBtn) navBtn.innerHTML = '👤 ' + user.name.split(' ')[0];
     if (badge) badge.innerText = user.isPro ? '👑 Pro Unlimited' : '🎁 15 Days Free Trial';
     if (guest) guest.style.display = 'none';
@@ -44,10 +40,7 @@ function updateAuthUI() {
     if (navBtn) navBtn.innerHTML = '🔐 Log In';
     if (guest) guest.style.display = 'block';
     if (prof) prof.style.display = 'none';
-    if (authModal) {
-      authModal.classList.add('gate-locked');
-      authModal.style.display = 'flex';
-    }
+    if (authModal) { authModal.classList.add('gate-locked'); authModal.style.display = 'flex'; }
   }
 }
 
@@ -89,11 +82,7 @@ function handleEmailLogin(e) {
   updateAuthUI();
 }
 
-function logoutUser() {
-  localStorage.removeItem('skillsphere_user');
-  updateAuthUI();
-}
-
+function logoutUser() { localStorage.removeItem('skillsphere_user'); updateAuthUI(); }
 function openPaymentModal() { document.getElementById('payment-modal').style.display = 'flex'; }
 function activateProWithTrx() {
   if (document.getElementById('trx-id-input').value.trim().length < 5) return alert('সঠিক Transaction ID দিন!');
@@ -129,9 +118,7 @@ function toggleLanguage() {
   document.getElementById('ask-btn').innerText = currentLang === 'bn' ? 'উত্তর জানুন ✨' : 'Ask AI ✨';
 }
 
-/* =========================================================
-   2. SMART AI ASSISTANT & MENTOR (DETAILED STEPS + EXAMPLES)
-   ========================================================= */
+/* 2. SMART AI ASSISTANT & MENTOR */
 async function callGeminiAPI(promptText) {
   try {
     const res = await fetch('/.netlify/functions/gemini', {
@@ -203,9 +190,7 @@ function speakMentorOutput() {
 }
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
-/* =========================================================
-   3. PRO AI MOTION VIDEO GENERATOR & HD VIDEO EDITOR
-   ========================================================= */
+/* 3. CAPCUT-STYLE AI VIDEO EDITOR, MUSIC & MOTION GENERATOR */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value;
   const c = document.getElementById('shorts-canvas');
@@ -219,6 +204,107 @@ function autoAdjustRatioByDuration() {
   setupVideoCanvasDimensions();
   if (generatedScenes.length) drawSceneOnCanvas(currentPlaySceneIndex, 0);
 }
+
+function uploadCustomSong(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  stopAllBgMusic();
+  bgMusicAudio = new Audio(URL.createObjectURL(file));
+  bgMusicAudio.loop = true;
+  bgMusicAudio.volume = 0.65;
+  document.getElementById('music-status-badge').innerText = '🎶 Song Ready: ' + file.name.substring(0, 18);
+  if (isPlaying) bgMusicAudio.play();
+}
+
+function selectPresetMusic() {
+  const val = document.getElementById('bg-music-select').value;
+  stopAllBgMusic();
+  if (val === 'none') { document.getElementById('music-status-badge').innerText = ''; return; }
+  const labels = {
+    sad: '🎻 Sad Emotional Piano Active',
+    romantic: '💖 Romantic Melody Active',
+    epic: '🔥 Epic Cinematic Beat Active',
+    lofi: '☕ Lofi Chill Beat Active',
+    happy: '🎉 Upbeat Happy Music Active'
+  };
+  document.getElementById('music-status-badge').innerText = labels[val] || '🎵 Music Active';
+  if (isPlaying) startSynthBgMusic(val);
+}
+
+function startSynthBgMusic(mood) {
+  stopAllBgMusic();
+  if (!mood || mood === 'none') return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const scales = {
+    sad: [220, 261.63, 329.63, 293.66, 246.94, 220],
+    romantic: [261.63, 329.63, 392.00, 493.88, 392.00, 329.63],
+    epic: [110, 110, 146.83, 130.81, 164.81, 110],
+    lofi: [293.66, 349.23, 440.00, 523.25, 392.00, 349.23],
+    happy: [261.63, 329.63, 392.00, 523.25, 392.00, 523.25]
+  };
+  const notes = scales[mood] || scales.lofi;
+  const tempo = mood === 'sad' ? 750 : mood === 'epic' ? 350 : 500;
+  let step = 0;
+
+  synthMusicInterval = setInterval(() => {
+    if (!isPlaying || !audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = mood === 'epic' ? 'sawtooth' : mood === 'lofi' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(notes[step % notes.length], audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (tempo / 1000) * 0.9);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + (tempo / 1000));
+    step++;
+  }, tempo);
+}
+
+function stopAllBgMusic() {
+  if (bgMusicAudio) bgMusicAudio.pause();
+  if (synthMusicInterval) { clearInterval(synthMusicInterval); synthMusicInterval = null; }
+}
+
+function applyAIVideoCommand() {
+  const cmdInput = document.getElementById('ai-video-command').value.trim();
+  if (!cmdInput) return alert('ভিডিওতে কী এডিট বা কোন গান যোগ করতে চান লিখুন!');
+  if (!generatedScenes || generatedScenes.length === 0) {
+    return alert('আগে আপনার ফোন/পিসি থেকে একটি ভিডিও আপলোড করুন বা AI ভিডিও তৈরি করুন!');
+  }
+
+  const lower = cmdInput.toLowerCase();
+  const musicSel = document.getElementById('bg-music-select');
+  if (/sad|কষ্ট|দুঃখ|emotional|বিরহ/.test(lower)) { musicSel.value = 'sad'; selectPresetMusic(); }
+  else if (/romantic|love|ভালোবাসা|প্রেম/.test(lower)) { musicSel.value = 'romantic'; selectPresetMusic(); }
+  else if (/epic|action|ফাইট|হিরো|cinematic/.test(lower)) { musicSel.value = 'epic'; selectPresetMusic(); }
+  else if (/happy|party|dance|নাচ|আনন্দ/.test(lower)) { musicSel.value = 'happy'; selectPresetMusic(); }
+  else if (/gan|song|music|গান|মিউজিক|beat|lofi/.test(lower)) { musicSel.value = 'lofi'; selectPresetMusic(); }
+
+  if (/slow|স্লো/.test(lower)) { document.getElementById('vid-speed').value = '0.5'; updateVideoSpeed(); }
+  else if (/fast|স্পিড|দ্রুত/.test(lower)) { document.getElementById('vid-speed').value = '1.5'; updateVideoSpeed(); }
+
+  if (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower)) applyVideoPreset('cinema');
+  else if (/vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower)) applyVideoPreset('vivid');
+  else if (/bw|black|সাদাকালো/.test(lower)) applyVideoPreset('bw');
+
+  if (/zoom|জুম/.test(lower)) document.getElementById('vid-zoom').value = '120';
+
+  const titleMatch = cmdInput.match(/(?:title|text|লেখা|লিখ|নাম)\s*[:=-]\s*(.+)/i);
+  if (titleMatch && titleMatch[1]) {
+    generatedScenes[currentPlaySceneIndex].subtitle = titleMatch[1].trim();
+    renderScenesTimelineUI();
+  }
+
+  refreshCurrentVideoFrame();
+  if (!isPlaying) togglePlayPauseVideo();
+  else if (bgMusicAudio) bgMusicAudio.play();
+  else if (musicSel.value !== 'none') startSynthBgMusic(musicSel.value);
+
+  alert('✨ AI কমান্ড অনুযায়ী ভিডিও এডিট ও মিউজিক অ্যাপ্লাই করা হয়েছে!');
+}
+
 async function loadSceneImage(prompt, idx, w, h) {
   try {
     const res = await fetch('/.netlify/functions/imagen', {
@@ -353,17 +439,31 @@ function updateVideoSpeed() {
 }
 function togglePlayPauseVideo() {
   if (!generatedScenes.length) return;
-  if (isPlaying) { pauseVideoPlayback(); }
-  else { isPlaying = true; document.getElementById('play-pause-btn').innerText = '⏸️ Pause'; playSceneAtIndex(currentPlaySceneIndex); }
+  if (isPlaying) {
+    pauseVideoPlayback();
+  } else {
+    isPlaying = true;
+    document.getElementById('play-pause-btn').innerText = '⏸️ Pause';
+    if (bgMusicAudio) bgMusicAudio.play();
+    else {
+      const mVal = document.getElementById('bg-music-select')?.value;
+      if (mVal && mVal !== 'none') startSynthBgMusic(mVal);
+    }
+    playSceneAtIndex(currentPlaySceneIndex);
+  }
 }
 function pauseVideoPlayback() {
-  isPlaying = false; document.getElementById('play-pause-btn').innerText = '▶️ Play';
+  isPlaying = false;
+  document.getElementById('play-pause-btn').innerText = '▶️ Play';
   if (activePlaybackAnimId) cancelAnimationFrame(activePlaybackAnimId);
   if (generatedScenes[currentPlaySceneIndex]?.type === 'video') generatedScenes[currentPlaySceneIndex].media.pause();
+  stopAllBgMusic();
   window.speechSynthesis.cancel();
 }
 function stopVideoPlayback() {
-  pauseVideoPlayback(); currentPlaySceneIndex = 0;
+  pauseVideoPlayback();
+  currentPlaySceneIndex = 0;
+  if (bgMusicAudio) bgMusicAudio.currentTime = 0;
   if (generatedScenes.length) {
     if (generatedScenes[0].type === 'video') generatedScenes[0].media.currentTime = generatedScenes[0].trimStart || 0;
     drawSceneOnCanvas(0, 0);
@@ -456,9 +556,7 @@ function exportAutoShortsVideo() {
   rec.start(); stopVideoPlayback(); togglePlayPauseVideo(); setTimeout(() => rec.stop(), 6000);
 }
 
-/* =========================================================
-   4. PRO PHOTO & THUMBNAIL STUDIO
-   ========================================================= */
+/* 4. PRO PHOTO & THUMBNAIL STUDIO */
 function loadImageToEditor(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = ev => {
@@ -489,9 +587,7 @@ function applyPreset(t) {
 function resetEditor() { ['brightness', 'contrast', 'saturation'].forEach(id => document.getElementById(id).value = 100); applyFilters(); }
 function downloadEditedPhoto() { const a = document.createElement('a'); a.download = 'SkillSphere-Photo.png'; a.href = document.getElementById('editor-canvas').toDataURL(); a.click(); }
 
-/* =========================================================
-   5. EXECUTIVE AUTO CV BUILDER
-   ========================================================= */
+/* 5. EXECUTIVE AUTO CV BUILDER */
 function loadCVPhoto(e) { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = ev => cvPhotoDataUrl = ev.target.result; r.readAsDataURL(f); } }
 async function generateAutoCV() {
   const name = document.getElementById('cv-name').value.trim() || 'Anirban Mallick';
@@ -518,9 +614,7 @@ async function generateAutoCV() {
 function printOrSaveCV() { window.print(); }
 function copyCVText() { navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText); alert('CV Copied!'); }
 
-/* =========================================================
-   6. FREE AI IMAGE CREATOR
-   ========================================================= */
+/* 6. FREE AI IMAGE CREATOR */
 function handleRefImageSelect(e) {
   const f = e.target.files[0]; if (!f) return;
   document.getElementById('ref-img-label').innerText = '✅ ' + f.name.substring(0, 12);
@@ -541,7 +635,7 @@ async function generateFreeImage() {
     if (d?.imageUrl) { img.src = d.imageUrl; loader.style.display = 'none'; box.style.display = 'block'; return; }
   } catch (e) {}
   const [w, h] = ratio.split('x');
-  img.src = `https://pollinations.ai{encodeURIComponent(prompt + ', ' + style)}?width=${w}&height=${h}&seed=${Date.now() % 9999}&nologo=true`;
+  img.src = 'https://pollinations.ai' + encodeURIComponent(prompt + ', ' + style) + '?width=' + w + '&height=' + h + '&seed=' + (Date.now() % 9999) + '&nologo=true';
   img.onload = () => { loader.style.display = 'none'; box.style.display = 'block'; };
 }
 function downloadGeneratedImage() { const a = document.createElement('a'); a.href = document.getElementById('ai-generated-img').src; a.download = 'SkillSphere-Art.png'; a.target = '_blank'; a.click(); }
