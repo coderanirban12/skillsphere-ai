@@ -6,17 +6,15 @@ let mediaRecorderVoice = null, voiceChunks = [], isRecordingVoice = false, defer
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
 function installPWAApp() {
   if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => deferredPrompt = null); }
-  else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করুন!');
+  else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
 }
 
 /* AUTH SYSTEM (GOOGLE, FACEBOOK & EMAIL) */
 function getSavedUser() { try { return JSON.parse(localStorage.getItem('skillsphere_user') || 'null'); } catch (e) { return null; } }
 function updateAuthUI() {
   const user = getSavedUser();
-  const navBtn = document.getElementById('auth-nav-btn');
-  const badge = document.getElementById('user-credit-badge');
-  const guest = document.getElementById('auth-guest-view');
-  const prof = document.getElementById('auth-profile-view');
+  const navBtn = document.getElementById('auth-nav-btn'), badge = document.getElementById('user-credit-badge');
+  const guest = document.getElementById('auth-guest-view'), prof = document.getElementById('auth-profile-view');
   if (user) {
     if (navBtn) navBtn.innerHTML = '👤 ' + user.name.split(' ')[0];
     if (badge) badge.innerText = user.isPro ? '👑 Pro Unlimited' : '🎁 15 Days Free Trial';
@@ -88,7 +86,7 @@ function toggleLanguage() {
   document.getElementById('ask-btn').innerText = currentLang === 'bn' ? 'উত্তর জানুন ✨' : 'Ask AI ✨';
 }
 
-/* 1. CHATGPT-STYLE AI ASSISTANT (UNLIMITED STEPS + EXAMPLES + NEXT SUGGESTIONS) */
+/* 1. SMART AI ASSISTANT & MENTOR */
 async function callGeminiAPI(promptText) {
   try {
     const res = await fetch('/.netlify/functions/gemini', {
@@ -126,20 +124,20 @@ async function askSmartMentor() {
   const loader = document.getElementById('loading-spinner');
   const wrapper = document.getElementById('ai-output-wrapper');
   const outputCard = document.getElementById('ai-output');
-  loader.innerText = '🧠 ChatGPT-এর মতো বিস্তারিত ধাপ, উদাহরণ ও পরবর্তী সাজেশন তৈরি হচ্ছে...';
+  loader.innerText = '✨ আপনার প্রশ্নের বিস্তারিত ধাপ ও উদাহরণ তৈরি হচ্ছে...';
   loader.style.display = 'block'; wrapper.style.display = 'none';
 
-  const langRule = mode === 'bn' ? 'Write thoroughly in Bengali (বাংলা).' : mode === 'en' ? 'Write thoroughly in English.' : 'Write thoroughly in BOTH Bengali (বাংলা) and English.';
-  const prompt = 'You are an expert AI Tutor like ChatGPT. User prompt: "' + topic + '". ' + langRule +
-    '\nGive a complete, detailed answer with NO limit on steps:\n' +
-    '## 🎯 সরাসরি উত্তর (Overview)\n## 📌 ধাপে ধাপে বিস্তারিত ব্যাখ্যা (Step 1, Step 2, Step 3, Step 4, Step 5+)\n## 💡 বাস্তব উদাহরণ (3-5 Practical Examples / Code)\n## ⚠️ প্রো টিপস (Pro Tips)\n' +
-    'End with a line: NEXT_SUGGESTIONS: prompt 1 ||| prompt 2 ||| prompt 3';
+  const langRule = mode === 'bn' ? 'Write thoroughly in natural Bengali (বাংলা).' : mode === 'en' ? 'Write thoroughly in clear English.' : 'Write thoroughly in BOTH natural Bengali (বাংলা) and English.';
+  const prompt = 'You are SkillSphere AI, an expert personal mentor and problem solver. User request: "' + topic + '". ' + langRule +
+    '\nProvide a complete, deeply helpful response structured cleanly with Markdown headings (##) and NO limit on steps:\n' +
+    '## 🎯 মূল ধারণা ও সরাসরি উত্তর (Overview)\n## 📌 ধাপে ধাপে বিস্তারিত সমাধান (Step 1, Step 2, Step 3, Step 4, Step 5+)\n## 💡 বাস্তব উদাহরণ ও টেমপ্লেট (3-5 Practical Examples / Code)\n## ⚠️ গুরুত্বপূর্ণ টিপস (Pro Tips)\n' +
+    'At the very end, add a single line: NEXT_SUGGESTIONS: follow-up question 1 ||| follow-up question 2 ||| follow-up question 3';
 
   const data = await callGeminiAPI(prompt);
   let raw = (data && data.candidates && data.candidates[0]) ? data.candidates[0].content.parts[0].text.trim() : '';
   if (!raw) { loader.style.display = 'none'; return alert('AI Error: ' + (data._apiError || 'Try again')); }
 
-  let sugs = ['আরও ৩টি উদাহরণ দাও', 'সহজ করে ধাপে ধাপে বোঝাও', 'এরপর কী করতে হবে?'];
+  let sugs = ['আরও ৩টি বাস্তব উদাহরণ দেখান', 'বিষয়টি আরও সহজ করে বোঝান', 'এর পরবর্তী ধাপ কী হওয়া উচিত?'];
   const m = raw.match(/NEXT_SUGGESTIONS:\s*(.*)/i);
   if (m) {
     raw = raw.replace(/NEXT_SUGGESTIONS:[\s\S]*/i, '').trim();
@@ -149,7 +147,7 @@ async function askSmartMentor() {
 
   const sugHtml = sugs.map(s => '<button onclick="selectTopic(\'' + s.replace(/'/g, "\\'") + '\')" class="control-btn" style="border-radius:20px;color:var(--accent);">✨ ' + s + '</button>').join(' ');
   outputCard.innerHTML = '<div class="mentor-step-card" style="display:block;padding:22px;"><div style="font-size:15.5px;line-height:1.8;">' +
-    renderRichMarkdown(raw) + '</div><div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--border);"><p style="font-size:13px;font-weight:700;margin-bottom:8px;">🚀 পরবর্তী করণীয় / Follow-up:</p><div style="display:flex;flex-wrap:wrap;gap:8px;">' + sugHtml + '</div></div></div>';
+    renderRichMarkdown(raw) + '</div><div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--border);"><p style="font-size:13px;font-weight:700;margin-bottom:8px;">🚀 এরপর কী জানতে চান? (Click to continue):</p><div style="display:flex;flex-wrap:wrap;gap:8px;">' + sugHtml + '</div></div></div>';
   loader.style.display = 'none'; wrapper.style.display = 'block';
 }
 function speakMentorOutput() {
@@ -178,7 +176,7 @@ async function loadSceneImage(prompt, idx, w, h) {
   try {
     const res = await fetch('/.netlify/functions/imagen', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: prompt + ', cinematic 8k photorealistic', aspectRatio: w > h ? '16:9' : '9:16' })
+      body: JSON.stringify({ prompt: prompt + ', cinematic photorealistic 8k', aspectRatio: w > h ? '16:9' : '9:16' })
     });
     const d = await res.json();
     if (d && d.imageUrl) {
@@ -187,14 +185,28 @@ async function loadSceneImage(prompt, idx, w, h) {
       if (img.width > 0) return img;
     }
   } catch (e) {}
-  const img2 = new Image(); img2.crossOrigin = 'anonymous';
-  const url = 'https://pollinations.ai' + encodeURIComponent(prompt + ', cinematic realistic 8k') + '?width=' + w + '&height=' + h + '&seed=' + (idx + Date.now() % 9999) + '&nologo=true';
-  await new Promise(r => { const t = setTimeout(r, 8000); img2.onload = () => { clearTimeout(t); r(); }; img2.onerror = () => { clearTimeout(t); r(); }; img2.src = url; });
+
+  const img2 = new Image();
+  img2.crossOrigin = 'anonymous';
+  const cleanPrompt = encodeURIComponent(prompt + ', realistic cinematic scene, 4k');
+  const seed = (idx + 1) * 137 + (Date.now() % 1000);
+  const url = 'https://pollinations.ai' + cleanPrompt + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true';
+  await new Promise(r => {
+    const t = setTimeout(r, 10000);
+    img2.onload = () => { clearTimeout(t); r(); };
+    img2.onerror = () => { clearTimeout(t); r(); };
+    img2.src = url;
+  });
   if (img2.width > 0) return img2;
+
   const fallback = document.createElement('canvas'); fallback.width = w; fallback.height = h;
-  const ctx = fallback.getContext('2d'); ctx.fillStyle = '#1e3a8a'; ctx.fillRect(0, 0, w, h);
+  const ctx = fallback.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#1d4ed8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   return fallback;
 }
+
 async function createAutoShorts() {
   const topic = document.getElementById('shorts-topic-input').value.trim();
   const vLang = document.getElementById('voice-lang').value;
@@ -211,17 +223,19 @@ async function createAutoShorts() {
   statusText.innerText = '🎬 "' + topic + '"-এর জন্য সিনেম্যাটিক ভিডিও দৃশ্য তৈরি হচ্ছে...';
 
   const langName = vLang === 'bn-BD' ? 'Bengali' : 'English';
-  const data = await callGeminiAPI('Create ' + count + ' video scenes strictly about "' + topic + '". Format each line as:\nNarration in ' + langName + ' (8-12 words) ||| Detailed English visual description of "' + topic + '"');
+  const data = await callGeminiAPI('Create ' + count + ' video scenes strictly about "' + topic + '". Format each line as:\nShort narration in ' + langName + ' (6-10 words) ||| Detailed English visual description of "' + topic + '"');
   let lines = (data && data.candidates && data.candidates[0]) ? data.candidates[0].content.parts[0].text.split('\n').filter(l => l.includes('|||')).slice(0, count) : [];
   if (!lines.length) {
     lines = [
       (vLang === 'bn-BD' ? topic + ' এর অসাধারণ দৃশ্য দেখুন' : 'Discover ' + topic) + ' ||| ' + topic + ' cinematic wide shot',
       (vLang === 'bn-BD' ? 'খুব কাছ থেকে এর সৌন্দর্য জানুন' : 'Explore details of ' + topic) + ' ||| ' + topic + ' close up realistic',
-      (vLang === 'bn-BD' ? 'ভিডিওটি ভালো লাগলে শেয়ার করুন' : 'Share this video') + ' ||| ' + topic + ' dramatic lighting 8k'
+      (vLang === 'bn-BD' ? 'প্রকৃতির এক অনন্য বিস্ময়' : 'Amazing sight in nature') + ' ||| ' + topic + ' dramatic lighting 8k',
+      (vLang === 'bn-BD' ? 'ভিডিওটি ভালো লাগলে শেয়ার করুন' : 'Share this video') + ' ||| ' + topic + ' sunset view'
     ].slice(0, count);
   }
 
   fill.style.width = '65%';
+  statusText.innerText = '🎨 HD ভিজ্যুয়াল ও মোশন ইফেক্ট লোড হচ্ছে...';
   const imgs = await Promise.all(lines.map((l, i) => loadSceneImage(l.split('|||')[1] || topic, i, canvas.width, canvas.height)));
   const clipSec = Math.max(3, Math.round(selectedDurationSeconds / lines.length));
   generatedScenes = lines.map((l, i) => ({ type: 'image', subtitle: l.split('|||')[0].trim(), media: imgs[i], trimStart: 0, trimEnd: clipSec, dir: i % 2 ? 'pan' : 'zoom' }));
@@ -230,11 +244,25 @@ async function createAutoShorts() {
   statusBox.style.display = 'none'; studio.style.display = 'grid';
   currentPlaySceneIndex = 0; drawSceneOnCanvas(0, 0); togglePlayPauseVideo();
 }
+
+function wrapLines(ctx, text, maxW) {
+  const words = text.split(' '), lines = [];
+  let line = words[0] || '';
+  for (let i = 1; i < words.length; i++) {
+    if (ctx.measureText(line + ' ' + words[i]).width < maxW) line += ' ' + words[i];
+    else { lines.push(line); line = words[i]; }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function drawSceneOnCanvas(idx, p) {
   const s = generatedScenes[idx], c = document.getElementById('shorts-canvas');
   if (!s || !c) return;
   const ctx = c.getContext('2d');
-  const zoom = (parseInt(document.getElementById('vid-zoom')?.value || '100', 10) / 100) * (s.type === 'image' ? 1 + (p || 0) * 0.12 : 1);
+  const prog = Math.max(0, Math.min(1, p || 0));
+  const zoom = (parseInt(document.getElementById('vid-zoom')?.value || '100', 10) / 100) * (s.type === 'image' ? 1 + prog * 0.14 : 1);
+  const panX = (s.type === 'image' && s.dir === 'pan') ? (prog - 0.5) * 35 : 0;
   const b = document.getElementById('vid-brightness')?.value || 100, ct = document.getElementById('vid-contrast')?.value || 100, sat = document.getElementById('vid-saturation')?.value || 100;
   document.getElementById('vid-zoom-val').innerText = Math.round(zoom * 100);
   document.getElementById('vid-bright-val').innerText = b;
@@ -247,16 +275,19 @@ function drawSceneOnCanvas(idx, p) {
   const mr = mw / mh, cr = c.width / c.height;
   const dw = mr > cr ? c.width * zoom : c.height * mr * zoom;
   const dh = mr > cr ? (c.width / mr) * zoom : c.height * zoom;
-  ctx.drawImage(m, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+  ctx.drawImage(m, (c.width - dw) / 2 + panX, (c.height - dh) / 2, dw, dh);
   ctx.restore();
 
   if (s.subtitle) {
     const fs = Math.round(c.width * 0.042); ctx.font = `bold ${fs}px sans-serif`; ctx.textAlign = 'center';
+    const wrapped = wrapLines(ctx, s.subtitle, c.width * 0.84);
+    const lh = fs * 1.35, totalH = wrapped.length * lh;
     const pos = document.getElementById('vid-text-pos')?.value || 'bottom';
-    const y = pos === 'top' ? fs * 2 : pos === 'center' ? c.height / 2 : c.height - fs * 1.4;
-    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(c.width * 0.05, y - fs, c.width * 0.9, fs * 1.45);
+    const startY = pos === 'top' ? fs * 1.8 : pos === 'center' ? (c.height - totalH) / 2 + fs : c.height - totalH - fs * 0.8;
+    ctx.fillStyle = 'rgba(0,0,0,0.75)';
+    ctx.fillRect(c.width * 0.05, startY - fs, c.width * 0.9, totalH + fs * 0.4);
     ctx.fillStyle = document.getElementById('vid-text-color')?.value || '#facc15';
-    ctx.fillText(s.subtitle.substring(0, 55), c.width / 2, y);
+    wrapped.forEach((ln, k) => ctx.fillText(ln, c.width / 2, startY + k * lh));
   }
 }
 function refreshCurrentVideoFrame() { if (generatedScenes.length) drawSceneOnCanvas(currentPlaySceneIndex, 0.3); }
