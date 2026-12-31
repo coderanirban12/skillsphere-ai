@@ -718,3 +718,212 @@ function exportAutoShortsVideo() {
     if (recorder.state !== 'inactive') recorder.stop();
   }, 6000);
 }
+/* =========================================================
+   3. PRO PHOTO & THUMBNAIL STUDIO
+   ========================================================= */
+function loadImageToEditor(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      uploadedImage = img;
+      document.getElementById('editor-workspace').style.display = 'grid';
+      applyFilters();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyFilters() {
+  if (!uploadedImage) return;
+  const canvas = document.getElementById('editor-canvas');
+  const ctx = canvas.getContext('2d');
+  const border = parseInt(document.getElementById('frame-border').value, 10) || 0;
+
+  canvas.width = uploadedImage.width + border * 2;
+  canvas.height = uploadedImage.height + border * 2;
+
+  const b = document.getElementById('brightness').value;
+  const c = document.getElementById('contrast').value;
+  const s = document.getElementById('saturation').value;
+  const bl = document.getElementById('blur').value;
+  const h = document.getElementById('hue').value;
+
+  document.getElementById('bright-val').innerText = b;
+  document.getElementById('contrast-val').innerText = c;
+  document.getElementById('sat-val').innerText = s;
+  document.getElementById('blur-val').innerText = bl;
+  document.getElementById('hue-val').innerText = h;
+  document.getElementById('border-val').innerText = border;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.filter = `brightness(${b}%) contrast(${c}%) saturate(${s}%) blur(${bl}px) hue-rotate(${h}deg)`;
+  ctx.drawImage(uploadedImage, border, border);
+  ctx.restore();
+
+  const text = document.getElementById('overlay-text').value.trim();
+  if (text) {
+    const color = document.getElementById('text-color').value || '#facc15';
+    const fontSize = Math.max(28, Math.round(canvas.width * 0.055));
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(border, canvas.height - border - fontSize * 1.6, uploadedImage.width, fontSize * 1.6);
+    ctx.fillStyle = color;
+    ctx.fillText(text, canvas.width / 2, canvas.height - border - fontSize * 0.45);
+  }
+}
+
+function applyPreset(type) {
+  const b = document.getElementById('brightness');
+  const c = document.getElementById('contrast');
+  const s = document.getElementById('saturation');
+  const h = document.getElementById('hue');
+  if (type === 'vivid') { b.value = 110; c.value = 120; s.value = 150; h.value = 0; }
+  if (type === 'bw') { b.value = 105; c.value = 135; s.value = 0; h.value = 0; }
+  if (type === 'vintage') { b.value = 105; c.value = 90; s.value = 75; h.value = 25; }
+  if (type === 'warm') { b.value = 108; c.value = 110; s.value = 125; h.value = 12; }
+  applyFilters();
+}
+
+function resetEditor() {
+  document.getElementById('brightness').value = 100;
+  document.getElementById('contrast').value = 100;
+  document.getElementById('saturation').value = 100;
+  document.getElementById('blur').value = 0;
+  document.getElementById('hue').value = 0;
+  document.getElementById('frame-border').value = 0;
+  document.getElementById('overlay-text').value = '';
+  applyFilters();
+}
+
+function downloadEditedPhoto() {
+  const canvas = document.getElementById('editor-canvas');
+  const a = document.createElement('a');
+  a.download = 'SkillSphere-Pro-Photo.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+/* =========================================================
+   4. AUTO CV BUILDER
+   ========================================================= */
+function loadCVPhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => { cvPhotoDataUrl = e.target.result; };
+  reader.readAsDataURL(file);
+}
+
+function generateAutoCV() {
+  const name = document.getElementById('cv-name').value.trim() || 'Anirban Mallick';
+  const role = document.getElementById('cv-role').value.trim() || 'Web Developer & AI Specialist';
+  const contact = document.getElementById('cv-contact').value.trim() || 'anirbanmallick330@gmail.com | +8801953679596 | Bangladesh';
+  const edu = document.getElementById('cv-education').value.trim() || 'B.Sc. in Computer Science & Engineering';
+  const skills = document.getElementById('cv-skills').value.trim() || 'HTML, CSS, JavaScript, AI Tools, Problem Solving';
+  const exp = document.getElementById('cv-experience').value.trim() || 'Founder & Developer of SkillSphere AI Web Application';
+  const theme = document.getElementById('cv-theme').value || '#1e3a8a';
+
+  const photoHtml = cvPhotoDataUrl ? `<img src="${cvPhotoDataUrl}" class="cv-photo-preview" style="border-color:${theme};">` : '';
+  const paper = document.getElementById('cv-preview-paper');
+
+  paper.innerHTML = `
+    <div class="cv-header-flex" style="border-bottom-color:${theme};">
+      <div>
+        <h1 style="color:${theme}; font-size:26px; margin-bottom:4px;">${name}</h1>
+        <p style="font-weight:700; font-size:15px; color:#334155;">${role}</p>
+        <p style="font-size:13px; color:#64748b; margin-top:4px;">${contact}</p>
+      </div>
+      ${photoHtml}
+    </div>
+    <h3 style="color:${theme};">Professional Summary</h3>
+    <p>Results-driven ${role} skilled in ${skills}, passionate about building impactful digital solutions.</p>
+    <h3 style="color:${theme};">Projects & Experience</h3>
+    <p>${exp}</p>
+    <h3 style="color:${theme};">Core Skills</h3>
+    <p>${skills}</p>
+    <h3 style="color:${theme};">Education</h3>
+    <p>${edu}</p>
+  `;
+  document.getElementById('cv-result-wrapper').style.display = 'block';
+}
+
+function printOrSaveCV() {
+  window.print();
+}
+
+function copyCVText() {
+  navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText);
+  alert('CV text copied!');
+}
+
+/* =========================================================
+   5. FREE AI IMAGE CREATOR
+   ========================================================= */
+function handleRefImageSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('ref-img-label').innerText = '✅ ' + file.name.substring(0, 14);
+  const reader = new FileReader();
+  reader.onload = (e) => { refImageBase64 = e.target.result; };
+  reader.readAsDataURL(file);
+}
+
+async function generateFreeImage() {
+  const prompt = document.getElementById('image-prompt-input').value.trim();
+  const style = document.getElementById('img-style').value;
+  const ratioVal = document.getElementById('img-ratio').value;
+  if (!prompt) {
+    alert('ছবির বর্ণনা লিখুন!');
+    return;
+  }
+
+  const loader = document.getElementById('img-loader');
+  const box = document.getElementById('generated-image-box');
+  const imgEl = document.getElementById('ai-generated-img');
+
+  loader.style.display = 'block';
+  box.style.display = 'none';
+
+  let aspect = '1:1';
+  if (ratioVal === '1280x720') aspect = '16:9';
+  if (ratioVal === '720x1280') aspect = '9:16';
+
+  try {
+    const res = await fetch('/.netlify/functions/imagen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: prompt + ', ' + style, aspectRatio: aspect, referenceImageBase64: refImageBase64 })
+    });
+    const data = await res.json();
+    if (data && data.imageUrl) {
+      imgEl.src = data.imageUrl;
+      loader.style.display = 'none';
+      box.style.display = 'block';
+      return;
+    }
+  } catch (e) {}
+
+  const [w, h] = ratioVal.split('x');
+  imgEl.src = `https://pollinations.ai{encodeURIComponent(prompt + ', ' + style)}?width=${w}&height=${h}&nologo=true`;
+  imgEl.onload = () => {
+    loader.style.display = 'none';
+    box.style.display = 'block';
+  };
+}
+
+function downloadGeneratedImage() {
+  const img = document.getElementById('ai-generated-img');
+  const a = document.createElement('a');
+  a.href = img.src;
+  a.download = 'SkillSphere-AI-Art.png';
+  a.target = '_blank';
+  a.click();
+}
