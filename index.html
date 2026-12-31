@@ -42,7 +42,7 @@
   <!-- Hero Section -->
   <header class="hero">
     <h1 id="hero-title">Master Any Skill & Create Content with AI</h1>
-    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit 5–15 min class videos with pro controls, record voiceovers, build CVs & generate clean AI art.</p>
+    <p id="hero-subtitle">Generate real AI videos from Bangla/English prompts, edit phone/class videos with AI commands & music, build CVs & create clean AI art.</p>
   </header>
 
   <!-- Main Workspace -->
@@ -51,7 +51,7 @@
     <!-- Tabs Bar -->
     <div class="tabs-bar">
       <button id="tab-mentor" class="tab-btn active" onclick="switchTab('mentor', this)">🧠 AI Assistant & Mentor</button>
-      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & Pro Video Editor (5s–15m)</button>
+      <button id="tab-autovid" class="tab-btn" onclick="switchTab('autovid', this)">🎬 AI & CapCut-Style Video Editor</button>
       <button id="tab-edit" class="tab-btn" onclick="switchTab('edit', this)">🎛️ Pro Photo Studio</button>
       <button id="tab-cv" class="tab-btn" onclick="switchTab('cv', this)">📄 Auto CV Builder</button>
       <button id="tab-img" class="tab-btn" onclick="switchTab('img', this)">🎨 Free AI Image Creator</button>
@@ -84,7 +84,7 @@
 
       <div class="workspace-card">
         <h2 id="mentor-heading">Smart AI Assistant & Skill Mentor (Bangla + English)</h2>
-        <p class="sub-note">যেকোনো প্রশ্ন, কোড, আইডিয়া বা সমস্যার কথা লিখুন—এআই ২টি স্পষ্ট ভাগে (সরাসরি সমাধান ও বাস্তব করণীয়) আপনার প্রম্পট অনুযায়ী ১০০% আসল উত্তর দেবে।</p>
+        <p class="sub-note">যেকোনো প্রশ্ন, কোড, আইডিয়া বা সমস্যার কথা লিখুন—এআই ধাপে ধাপে বিস্তারিত ব্যাখ্যা, একাধিক উদাহরণ ও পরবর্তী করণীয় সাজেশন দেবে।</p>
         <div class="input-group">
           <input type="text" id="topic-input" placeholder="যেকোনো প্রশ্ন বা প্রম্পট লিখুন (যেমন: web app sell korar platform, Python code, English...)" onkeypress="handleEnter(event)">
           <select id="mentor-mode" class="format-select">
@@ -94,7 +94,7 @@
           </select>
           <button id="ask-btn" class="primary-btn" onclick="askSmartMentor()">Ask AI ✨</button>
         </div>
-        <div id="loading-spinner" class="loader" style="display: none;">⏳ AI আপনার প্রম্পট অনুযায়ী আসল সমাধান তৈরি করছে...</div>
+        <div id="loading-spinner" class="loader" style="display: none;">✨ আপনার প্রশ্নের বিস্তারিত সমাধান তৈরি হচ্ছে...</div>
         <div id="ai-output-wrapper" style="display: none;">
           <div style="display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 12px;">
             <button class="control-btn" onclick="speakMentorOutput()">🔊 Listen Answer</button>
@@ -105,14 +105,14 @@
       </div>
     </section>
 
-    <!-- Section 2: Pro AI & Class Video Editor -->
+    <!-- Section 2: Pro AI & CapCut-Style Video Editor -->
     <section id="section-autovid" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="vid-heading">🎬 AI Video Generator & Pro Timeline Video Editor</h2>
-        <p class="sub-note" id="vid-subnote">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ক্লাস ভিডিও আপলোড করে কাট, স্প্লিট, স্পিড/ফিল্টার ও ভয়েসওভার যুক্ত করুন!</p>
+        <h2 id="vid-heading">🎬 AI Video Generator & CapCut-Style Video Editor</h2>
+        <p class="sub-note" id="vid-subnote">প্রম্পট দিয়ে এআই ভিডিও তৈরি করুন অথবা নিজের ফোন/পিসির ভিডিও আপলোড করে কমান্ড লিখে গান, ফিল্টার, স্পিড ও টেক্সট যোগ করুন!</p>
         
         <div class="input-group">
-          <input type="text" id="shorts-topic-input" placeholder="প্রম্পট লিখুন (যেমন: আকাশে পাখি উড়ছে, Future of AI, IELTS Speaking...)">
+          <input type="text" id="shorts-topic-input" placeholder="AI ভিডিওর বিষয় লিখুন (যেমন: সুন্দর প্রকৃতি, Future of AI, Motivational Video...)">
           <select id="video-duration" class="format-select" onchange="autoAdjustRatioByDuration()">
             <option value="5">⏱️ 5 Seconds (9:16)</option>
             <option value="15">⏱️ 15 Seconds (9:16)</option>
@@ -136,7 +136,7 @@
         <div class="custom-clip-bar">
           <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
             <label class="download-btn" style="cursor: pointer; display: inline-block;">
-              📂 Upload Class Video / Phone Clips
+              📂 Upload Phone / PC Video
               <input type="file" id="user-media-upload" accept="video/*,image/*" multiple style="display: none;" onchange="handleUserMediaUpload(event)">
             </label>
             <button id="record-voice-btn" class="control-btn" onclick="toggleVoiceRecording()">🎤 Record Voiceover</button>
@@ -144,8 +144,34 @@
           </div>
         </div>
 
+        <!-- CapCut-Style AI Magic Edit & Music Command Bar -->
+        <div style="background: linear-gradient(135deg, rgba(37,99,235,0.12), rgba(16,185,129,0.12)); border: 1px solid var(--accent); padding: 14px; border-radius: 12px; margin-bottom: 18px;">
+          <label style="font-weight: 700; font-size: 13.5px; color: var(--accent); display: block; margin-bottom: 8px;">
+            🪄 AI Magic Video Editor & Music Command (লিখে বলুন কী এডিট বা কোন গান চান):
+          </label>
+          <div class="input-group" style="margin-bottom: 10px;">
+            <input type="text" id="ai-video-command" placeholder='যেমন: "সিনেম্যাটিক করো এবং স্যাড গান দাও" বা "slow motion + title: My Vlog"'>
+            <button class="primary-btn" onclick="applyAIVideoCommand()">✨ Apply AI Edit</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <select id="bg-music-select" class="format-select" style="flex: 1; min-width: 180px;" onchange="selectPresetMusic()">
+              <option value="none">🎵 Select AI Background Music (No Music)</option>
+              <option value="sad">🎻 Sad & Emotional Piano (স্যাড গান)</option>
+              <option value="romantic">💖 Romantic Soft Melody (রোমান্টিক সুর)</option>
+              <option value="epic">🔥 Epic Cinematic Action (অ্যাকশন/সিনেম্যাটিক)</option>
+              <option value="lofi">☕ Lofi Chill Vlog Beat (ভ্লগ/রিলস মিউজিক)</option>
+              <option value="happy">🎉 Upbeat Happy Party (আনন্দের মিউজিক)</option>
+            </select>
+            <label class="control-btn" style="cursor: pointer;">
+              🎧 Upload Own MP3 Song
+              <input type="file" accept="audio/*" style="display: none;" onchange="uploadCustomSong(event)">
+            </label>
+            <span id="music-status-badge" style="font-size: 12.5px; font-weight: 700; color: #10b981;"></span>
+          </div>
+        </div>
+
         <div id="auto-status" class="status-box" style="display: none;">
-          <p id="status-text">⏳ Step 1/3: Building scenes and visuals...</p>
+          <p id="status-text">⏳ Building scenes and visuals...</p>
           <div class="progress-bar">
             <div id="progress-fill" class="progress-fill"></div>
           </div>
@@ -202,28 +228,6 @@
             <div id="scenes-list"></div>
           </div>
         </div>
-
-        <div class="canva-hub-box">
-          <h3>🎨 Ready-to-Use Canva Video Templates (Edit Directly in Canva)</h3>
-          <p class="sub-note" style="margin-bottom: 12px;">ক্যানভার রেডিমেড টেমপ্লেট বেছে নিয়ে এক ক্লিকেই সরাসরি ক্যানভায় এডিট করুন:</p>
-          <div class="canva-grid">
-            <div class="canva-card">
-              <h4>📱 YouTube Shorts / Reels (9:16)</h4>
-              <p>ইংরেজি শেখানো বা এডুকেশনাল শর্ট ভিডিও টেমপ্লেট</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
-            </div>
-            <div class="canva-card">
-              <h4>🖥️ YouTube Explainer Video (16:9)</h4>
-              <p>ক্লাস টিউটোরিয়াল ও প্রেজেন্টেশন ভিডিও টেমপ্লেট</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
-            </div>
-            <div class="canva-card">
-              <h4>🚀 Course & Promo Video</h4>
-              <p>প্রোডাক্ট বা কোর্স প্রমোশনের অ্যানিমেটেড ভিডিও</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit in Canva ↗️</a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -275,14 +279,14 @@
     <!-- Section 4: Auto CV Builder -->
     <section id="section-cv" class="tool-section" style="display: none;">
       <div class="workspace-card">
-        <h2 id="cv-heading">📄 Smart Auto CV Builder & Canva CV Templates</h2>
-        <p class="sub-note" id="cv-subnote">এখানে তথ্য দিয়ে সরাসরি প্রফেশনাল সিভি তৈরি করুন অথবা নিচের Canva CV Templates ব্যবহার করুন।</p>
+        <h2 id="cv-heading">📄 Smart Auto CV Builder</h2>
+        <p class="sub-note" id="cv-subnote">এখানে তথ্য দিয়ে সরাসরি প্রফেশনাল ও আন্তর্জাতিক মানের সিভি তৈরি করুন।</p>
         <div class="cv-form-grid">
           <input type="text" id="cv-name" placeholder="Full Name (e.g. Anirban Mallick)">
           <input type="text" id="cv-role" placeholder="Target Job Title (e.g. Web Developer / Digital Marketer)">
-          <input type="text" id="cv-contact" placeholder="Email, Phone & Location (e.g. name@email.com | +8801... | Bangladesh)">
+          <input type="text" id="cv-contact" placeholder="Email, Phone & Location">
           <input type="text" id="cv-education" placeholder="Education (e.g. B.Sc. in Computer Science & Engineering)">
-          <input type="text" id="cv-skills" placeholder="Key Skills (e.g. HTML, CSS, JavaScript, AI Tools, Communication)">
+          <input type="text" id="cv-skills" placeholder="Key Skills (e.g. HTML, CSS, JavaScript, AI Tools)">
           <input type="text" id="cv-experience" placeholder="Projects / Experience (e.g. Built SkillSphere AI Web App)">
           <select id="cv-theme" class="format-select">
             <option value="#1e3a8a">🎨 Classic Navy Theme</option>
@@ -305,26 +309,6 @@
             <button class="control-btn" onclick="copyCVText()">📋 Copy CV Text</button>
           </div>
         </div>
-        <div class="canva-hub-box">
-          <h3>🎨 Modern Canva CV & Resume Templates</h3>
-          <div class="canva-grid">
-            <div class="canva-card">
-              <h4>💼 Modern Corporate CV</h4>
-              <p>কর্পোরেট ও অফিস জবের জন্য পরিচ্ছন্ন সিভি টেমপ্লেট</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
-            </div>
-            <div class="canva-card">
-              <h4>💻 Tech & Developer Resume</h4>
-              <p>সফটওয়্যার ডেভেলপার ও ফ্রিল্যান্সারদের জন্য প্রফেশনাল সিভি</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
-            </div>
-            <div class="canva-card">
-              <h4>🎓 Creative & Student CV</h4>
-              <p>ফ্রেশ গ্র্যাজুয়েট ও ক্রিয়েটিভ কাজের জন্য আকর্ষণীয় ডিজাইন</p>
-              <a href="https://canva.com" target="_blank" class="canva-btn">Edit CV in Canva ↗️</a>
-            </div>
-          </div>
-        </div>
       </div>
     </section>
 
@@ -332,9 +316,9 @@
     <section id="section-img" class="tool-section" style="display: none;">
       <div class="workspace-card">
         <h2 id="img-heading">🎨 Free AI Image & Visual Generator (Watermark-Free)</h2>
-        <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন অথবা নিজের ছবি আপলোড করে এআই-কে রূপান্তর করতে বলুন—সাথে সাথে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হয়ে যাবে।</p>
+        <p class="sub-note">বাংলা বা ইংরেজিতে ছবির বর্ণনা লিখুন—সাথে সাথে ওয়াটারমার্ক-ফ্রি ছবি তৈরি হয়ে যাবে।</p>
         <div class="input-group">
-          <input type="text" id="image-prompt-input" placeholder='কী ছবি বানাতে চান লিখুন (যেমন: "Make my photo 3D cartoon" বা "fish swimming")'>
+          <input type="text" id="image-prompt-input" placeholder='কী ছবি বানাতে চান লিখুন (যেমন: "futuristic city at night" বা "cute 3d cat")'>
           <label class="control-btn" style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
             📷 <span id="ref-img-label">Optional: Upload Reference Photo</span>
             <input type="file" id="ref-image-upload" accept="image/*" style="display: none;" onchange="handleRefImageSelect(event)">
@@ -375,34 +359,28 @@
     </div>
   </footer>
 
-  <!-- UNIQUE NEXT-GEN GLASSMORPHISM LOGIN & PROFILE MODAL -->
-  <div id="auth-modal" class="modal-overlay" style="display: none;">
+  <!-- FULL-SCREEN LOGIN GATE MODAL -->
+  <div id="auth-modal" class="modal-overlay gate-locked" style="display: flex;">
     <div class="unique-auth-card">
       <button class="auth-close-btn" onclick="closeModal('auth-modal')">✕</button>
-      
-      <!-- Guest Login View -->
       <div id="auth-guest-view">
         <div class="auth-glow-orb"></div>
         <div style="text-align: center; margin-bottom: 18px; position: relative; z-index: 2;">
           <div class="auth-brand-badge">✨ SKILLSPHERE AI ID</div>
           <h2 style="font-size: 23px; margin-top: 8px; color: #fff;">Welcome to the Future</h2>
-          <p style="font-size: 13px; color: #cbd5e1;">এক ক্লিকে লগইন করে আপনার প্রজেক্ট, ভিডিও ও প্রো ক্রেডিট সেভ রাখুন</p>
+          <p style="font-size: 13px; color: #cbd5e1;">লগইন করে আপনার প্রজেক্ট, ভিডিও ও এআই স্টুডিও আনলক করুন</p>
         </div>
-
         <div class="social-auth-stack">
           <button class="social-btn google-btn" onclick="handleSocialLogin('Google')">
             <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
             <span>Continue with Google</span>
           </button>
-
           <button class="social-btn facebook-btn" onclick="handleSocialLogin('Facebook')">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
             <span>Continue with Facebook</span>
           </button>
         </div>
-
         <div class="auth-divider"><span>OR USE EMAIL</span></div>
-
         <form onsubmit="handleEmailLogin(event)" style="display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 2;">
           <input type="text" id="auth-name-input" class="unique-input" placeholder="👤 Your Full Name (e.g. Anirban Mallick)" required>
           <input type="email" id="auth-email-input" class="unique-input" placeholder="✉️ Email Address" required>
@@ -411,23 +389,14 @@
         </form>
       </div>
 
-      <!-- Logged-in User Profile Dashboard -->
       <div id="auth-profile-view" style="display: none; text-align: center; position: relative; z-index: 2;">
         <div id="user-avatar-circle" class="user-avatar-ring">A</div>
         <h3 id="profile-user-name" style="color: #fff; font-size: 20px; margin-top: 10px;">User Name</h3>
         <p id="profile-user-email" style="color: #94a3b8; font-size: 13px; margin-bottom: 14px;">user@email.com</p>
-        
         <div class="profile-stats-box">
-          <div>
-            <span style="font-size: 11px; color: #94a3b8;">LOGIN METHOD</span>
-            <strong id="profile-provider" style="display: block; color: #38bdf8;">Google</strong>
-          </div>
-          <div>
-            <span style="font-size: 11px; color: #94a3b8;">PLAN STATUS</span>
-            <strong id="profile-plan" style="display: block; color: #10b981;">15 Days Free Trial</strong>
-          </div>
+          <div><span style="font-size: 11px; color: #94a3b8;">LOGIN METHOD</span><strong id="profile-provider" style="display: block; color: #38bdf8;">Google</strong></div>
+          <div><span style="font-size: 11px; color: #94a3b8;">PLAN STATUS</span><strong id="profile-plan" style="display: block; color: #10b981;">15 Days Free Trial</strong></div>
         </div>
-
         <div style="display: flex; gap: 10px; margin-top: 16px;">
           <button class="unique-submit-btn" style="flex: 1;" onclick="closeModal('auth-modal'); openPaymentModal();">👑 Upgrade Pro</button>
           <button class="social-btn" style="background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid #ef4444;" onclick="logoutUser()">🚪 Log Out</button>
@@ -436,7 +405,7 @@
     </div>
   </div>
 
-  <!-- Payment / Upgrade Pro Modal -->
+  <!-- Payment Modal -->
   <div id="payment-modal" class="modal-overlay" style="display: none;">
     <div class="modal-box">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
