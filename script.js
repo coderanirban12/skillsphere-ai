@@ -7,7 +7,7 @@ let bgMusicAudio = null, synthMusicInterval = null, audioCtx = null, activeSocia
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
 function installPWAApp() {
   if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => deferredPrompt = null); }
-  else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
+  else alert('ব্রাউজার মেনু (⋮) থেকে "Install SkillSphere AI" বা "Add to Home Screen" সিলেক্ট করুন!');
 }
 
 /* =========================================================
@@ -186,42 +186,46 @@ function toggleLanguage() {
 }
 
 /* =========================================================
-   2. 520+ COPYRIGHT-FREE SONGS LIBRARY + LIVE SEARCH + REMOVE
+   2. 100% UNIQUE STUDIO-GRADE COPYRIGHT-FREE MUSIC TRACKS
    ========================================================= */
-const VIRAL_500_SONGS = [];
-(function build500SongsLibrary() {
-  const genres = [
-    { tag: '🔥 TikTok Phonk', style: 'phonk', words: ['Sigma Bass', 'Night Drift', 'Tokyo Rush', 'Alpha Hustle', 'Cyber Rage', 'Street King', 'Shadow Walk', 'Neon Drift', 'Apex Drop', 'Beast Mode', 'Vortex', 'Ghost Rider', 'Iron Will', 'Titan Bass', 'Midnight Racer', 'Storm', 'Venom', 'Overdrive', 'Legend', 'Phonk King', 'Dark Energy', 'Turbo', 'Nitro', 'Warrior', 'Savage', 'Untouchable'] },
-    { tag: '🎻 Sad Emotional Piano', style: 'sad', words: ['Broken Heart', 'Rainy Night', 'Lonely Soul', 'Missing You', 'Silent Tears', 'Fading Memory', 'Midnight Pain', 'Lost Love', 'Autumn Wind', 'Empty Street', 'Crying Violin', 'Deep Sorrow', 'Forgotten', 'Heartache', 'Solitude', 'Cold Winter', 'Tear Drops', 'Last Letter', 'Shattered', 'Melancholy', 'Distant Star', 'Sad Bangla', 'Ekla Mon', 'Biroho Sur', 'Koster Raat', 'Nirobota'] },
-    { tag: '☕ Lo-Fi Aesthetic Chill', style: 'lofi', words: ['Morning Coffee', 'Late Night Study', 'Sunset Chill', 'Cozy Rain', 'Dreamy Clouds', 'Tokyo Cafe', 'Warm Blanket', 'Peaceful Mind', 'Ocean Breeze', 'Soft Guitar', 'Golden Hour', 'Lazy Sunday', 'Moonlight', 'Cherry Blossom', 'Velvet Sky', 'Calm River', 'Retro Tape', 'Starlight', 'Forest Whisper', 'Serenity', 'Breeze', 'Cloud Nine', 'Chillhop', 'Soft Rhodes', 'Night Walk', 'Daydream'] },
-    { tag: '🚀 Motivational & Epic', style: 'motivational', words: ['Rise Above', 'Unstoppable', 'Champion', 'Victory March', 'Dream Big', 'Warrior Path', 'Conquer Fear', 'Limitless', 'New Dawn', 'Success Story', 'Power Within', 'Rise & Grind', 'Future Legend', 'Never Give Up', 'Glory Days', 'Mountain Top', 'Inspire', 'Bold Steps', 'Courage', 'Triumph', 'Empire', 'Elevate', 'Greatness', 'Focus', 'Determination', 'Heroic'] },
-    { tag: '🎶 Desi Flute & Bangla Folk', style: 'flute', words: ['Banshi Sur', 'Mon Majhi', 'Gram Bangla', 'Nodi Te Dheu', 'Baul Soul', 'Krishna Flute', 'Borsha Raat', 'Palli Geeti', 'Shonar Bangla', 'Meghla Akash', 'Chander Alo', 'Boishakhi', 'Sufi Peace', 'Raga Bhairavi', 'Village Sunset', 'Himalayan Wind', 'Mystic Sitar', 'Tabla Fusion', 'Folk Heart', 'Bengal Magic', 'Padma Nodi', 'Shyamol Desh', 'Bhatiyali', 'Ektara', 'Moner Manush', 'Ruposhi Bangla'] },
-    { tag: '💖 Romantic & Wedding', style: 'lofi', words: ['First Love', 'Forever Yours', 'Sweet Heartbeat', 'Candlelight', 'Starry Eyes', 'True Love', 'Holding Hands', 'Soulmate', 'Love Story', 'Pure Romance', 'Gentle Kiss', 'Dream Wedding', 'Valobasha', 'Tumi Amar', 'Premik Mon', 'Bristi Veja', 'Hridoyer Gaan', 'Opekkha', 'Priyotoma', 'Chokher Tara', 'Meghbalika', 'Sundori', 'Moner Kotha', 'Shopno', 'Anondo', 'Modhur'] },
-    { tag: '🎮 Gaming & Tech Beat', style: 'phonk', words: ['Cyberpunk', 'Glitch Matrix', 'Esports Arena', 'Boss Fight', 'Digital Wave', 'Synthwave 84', 'Laser Grid', 'Hyperdrive', 'Neon City', 'Future Bass', 'Code Runner', 'Pixel Storm', 'Robo Beat', 'Electric Pulse', 'Quantum', 'Space Odyssey', 'Galaxy', 'Astro', 'Tech Vlog', 'Unboxing Beat', 'Review Groove', 'Gadget Vibe', 'AI Future', 'Meta World', 'Virtual', 'Arcade'] },
-    { tag: '✈️ Travel & Vlog Groove', style: 'motivational', words: ['World Tour', 'Road Trip', 'Beach Vibes', 'Island Paradise', 'Mountain Trek', 'City Lights', 'Adventure', 'Explore More', 'Summer Days', 'Tropical Sun', 'Wanderlust', 'Flight Mode', 'Passport', 'Horizon', 'Freedom', 'Happy Journey', 'Coxs Bazar', 'Sajek Valley', 'Sylhet Tea', 'Saint Martin', 'Bandarban', 'Sundarbans', 'Nature Call', 'Green Earth', 'Blue Ocean', 'Sky High'] }
-  ];
-
-  let count = 1;
-  genres.forEach(g => {
-    g.words.forEach((w, idx) => {
-      ['Original Mix', 'Reels Edit'].forEach((ver, vIdx) => {
-        VIRAL_500_SONGS.push({
-          id: 'song_' + count,
-          label: count + '. ' + g.tag + ' - ' + w + ' (' + ver + ')',
-          style: g.style,
-          pitchOffset: ((idx + vIdx * 3) % 9) - 4
-        });
-        count++;
-      });
-    });
-  });
-})();
+const STUDIO_TRACKS = [
+  { id: 't1', label: '🔥 TikTok Sigma Phonk - Dark Drift', mood: 'phonk', root: 55.0 },
+  { id: 't2', label: '🔥 TikTok Attitude - Tokyo Midnight Bass', mood: 'phonk', root: 61.74 },
+  { id: 't3', label: '🔥 Reels Action - Cyberpunk Rush', mood: 'phonk', root: 65.41 },
+  { id: 't4', label: '🔥 Sports & Gym - Beast Mode Trap', mood: 'phonk', root: 73.42 },
+  { id: 't5', label: '🔥 Car & Bike Edit - Turbo Neon', mood: 'phonk', root: 49.0 },
+  { id: 't6', label: '🎻 Sad Emotional - Rainy Night Piano', mood: 'sad', root: 220.0 },
+  { id: 't7', label: '🎻 Sad Bangla Vibe - Ekla Mon Melancholy', mood: 'sad', root: 196.0 },
+  { id: 't8', label: '🎻 Heartbreak - Silent Tears Strings', mood: 'sad', root: 246.94 },
+  { id: 't9', label: '🎻 Emotional Story - Fading Memories', mood: 'sad', root: 174.61 },
+  { id: 't10', label: '🎻 Deep Sorrow - Midnight Solitude', mood: 'sad', root: 207.65 },
+  { id: 't11', label: '☕ Aesthetic Lo-Fi - Dhaka Rainy Evening', mood: 'lofi', root: 261.63 },
+  { id: 't12', label: '☕ Study & Chill - Warm Coffee Rhodes', mood: 'lofi', root: 293.66 },
+  { id: 't13', label: '☕ Sunset Vlog - Golden Hour Breeze', mood: 'lofi', root: 329.63 },
+  { id: 't14', label: '☕ Night Walk - Tokyo Lofi Tape', mood: 'lofi', root: 246.94 },
+  { id: 't15', label: '☕ Cozy Mood - Ocean Waves Chillhop', mood: 'lofi', root: 220.0 },
+  { id: 't16', label: '💖 Romantic - Valobashar Prothom Sur', mood: 'romantic', root: 261.63 },
+  { id: 't17', label: '💖 Wedding & Couple - Forever Yours', mood: 'romantic', root: 293.66 },
+  { id: 't18', label: '💖 Soft Love - Bristi Veja Sondha', mood: 'romantic', root: 329.63 },
+  { id: 't19', label: '💖 Acoustic Guitar - Sweet Heartbeat', mood: 'romantic', root: 349.23 },
+  { id: 't20', label: '💖 Dreamy Love - Starry Night Serenade', mood: 'romantic', root: 392.0 },
+  { id: 't21', label: '🎶 Desi Flute - Gram Banglar Banshi', mood: 'flute', root: 293.66 },
+  { id: 't22', label: '🎶 Folk Fusion - Nodi Te Dheu & Tabla', mood: 'flute', root: 329.63 },
+  { id: 't23', label: '🎶 Sufi Soul - Mon Majhi Re Flute', mood: 'flute', root: 261.63 },
+  { id: 't24', label: '🎶 Himalayan Wind - Peaceful Bansuri', mood: 'flute', root: 349.23 },
+  { id: 't25', label: '🎶 Baul Spirit - Ektara & Flute Vibe', mood: 'flute', root: 392.0 },
+  { id: 't26', label: '🚀 Motivational - Rise & Conquer Epic', mood: 'epic', root: 130.81 },
+  { id: 't27', label: '🚀 Success Story - Unstoppable Force', mood: 'epic', root: 146.83 },
+  { id: 't28', label: '🚀 Travel Vlog - Coxs Bazar & Sajek Tour', mood: 'epic', root: 164.81 },
+  { id: 't29', label: '🚀 Tech & AI - Future Innovation Beat', mood: 'epic', root: 174.61 },
+  { id: 't30', label: '🚀 Victory March - Champion Spirit', mood: 'epic', root: 196.0 }
+];
 
 function renderSongsDropdown(list) {
   const sel = document.getElementById('bg-music-select');
   if (!sel) return;
   const currentVal = sel.value;
-  sel.innerHTML = '<option value="none">🎵 Select from ' + list.length + ' Copyright-Free Songs...</option>';
+  sel.innerHTML = '<option value="none">🎵 Select Copyright-Free Studio Music (' + list.length + ' Tracks)...</option>';
   list.forEach(song => {
     const opt = document.createElement('option');
     opt.value = song.id;
@@ -233,37 +237,29 @@ function renderSongsDropdown(list) {
 
 function filter500Songs() {
   const q = (document.getElementById('song-search-input')?.value || '').trim().toLowerCase();
-  if (!q) {
-    renderSongsDropdown(VIRAL_500_SONGS);
-    return;
-  }
-  const filtered = VIRAL_500_SONGS.filter(s => s.label.toLowerCase().includes(q) || s.style.toLowerCase().includes(q));
+  const filtered = q ? STUDIO_TRACKS.filter(s => s.label.toLowerCase().includes(q) || s.mood.toLowerCase().includes(q)) : STUDIO_TRACKS;
   renderSongsDropdown(filtered);
-  if (filtered.length > 0) {
-    const sel = document.getElementById('bg-music-select');
-    sel.value = filtered[0].id;
+  if (q && filtered.length > 0) {
+    document.getElementById('bg-music-select').value = filtered[0].id;
     selectPresetMusic();
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   updateAuthUI();
-  renderSongsDropdown(VIRAL_500_SONGS);
+  renderSongsDropdown(STUDIO_TRACKS);
 });
 
 function selectPresetMusic() {
   const val = document.getElementById('bg-music-select').value;
   stopAllBgMusic();
   const bar = document.getElementById('active-song-bar');
-  if (val === 'none') {
-    if (bar) bar.style.display = 'none';
-    return;
-  }
+  if (val === 'none') { if (bar) bar.style.display = 'none'; return; }
   if (bgMusicAudio) { bgMusicAudio.pause(); bgMusicAudio = null; }
-  const songObj = VIRAL_500_SONGS.find(s => s.id === val) || { label: '🎵 Copyright-Free Track', style: 'lofi', pitchOffset: 0 };
-  document.getElementById('music-status-badge').innerText = '🎶 Active: ' + songObj.label;
+  const track = STUDIO_TRACKS.find(s => s.id === val) || STUDIO_TRACKS[0];
+  document.getElementById('music-status-badge').innerText = '🎶 Playing: ' + track.label;
   if (bar) bar.style.display = 'flex';
-  if (isPlaying) startViralBeatEngine(songObj.style, songObj.pitchOffset);
+  if (isPlaying) startStudioMusicEngine(track.mood, track.root);
 }
 
 function removeSelectedSong() {
@@ -277,45 +273,64 @@ function removeSelectedSong() {
   if (bar) bar.style.display = 'none';
 }
 
-function startViralBeatEngine(style, pitchOffset = 0) {
+/* WARM STUDIO CHORD + SUB-BASS + SOFT MELODY ENGINE (NO HARSH BEEPS) */
+function startStudioMusicEngine(mood, rootFreq) {
   stopAllBgMusic();
-  if (!style || style === 'none') return;
+  if (!mood || mood === 'none') return;
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   let step = 0;
-  const bpmMs = style === 'phonk' ? 230 : style === 'sad' ? 520 : style === 'motivational' ? 300 : 400;
-  const mult = Math.pow(1.059463, pitchOffset || 0);
 
-  const patterns = {
-    phonk: [55, 55, 65.41, 55, 73.42, 65.41, 55, 49],
-    sad: [220, 261.63, 329.63, 293.66, 196, 246.94, 293.66, 220],
-    lofi: [261.63, 329.63, 392, 493.88, 349.23, 440, 523.25, 392],
-    motivational: [130.81, 164.81, 196, 261.63, 146.83, 174.61, 220, 293.66],
-    flute: [293.66, 329.63, 392, 440, 523.25, 440, 392, 329.63]
+  const intervals = {
+    phonk: [1, 1, 1.189, 1, 1.335, 1.189, 1, 0.891],
+    sad: [1, 1.189, 1.498, 1.335, 0.891, 1.122, 1.335, 1],
+    lofi: [1, 1.259, 1.498, 1.887, 1.335, 1.681, 2.0, 1.498],
+    romantic: [1, 1.259, 1.498, 1.681, 1.498, 1.259, 1.122, 1],
+    flute: [1, 1.122, 1.335, 1.498, 1.781, 1.498, 1.335, 1.122],
+    epic: [1, 1.259, 1.498, 2.0, 1.122, 1.335, 1.681, 2.244]
   };
-  const notes = (patterns[style] || patterns.lofi).map(n => n * mult);
+  const ratios = intervals[mood] || intervals.lofi;
+  const tempoMs = mood === 'phonk' ? 260 : mood === 'sad' ? 620 : mood === 'romantic' ? 540 : 440;
 
   synthMusicInterval = setInterval(() => {
     if (!isPlaying || !audioCtx) return;
     const now = audioCtx.currentTime;
-    if (step % 2 === 0) {
-      const kick = audioCtx.createOscillator(), kGain = audioCtx.createGain();
-      kick.type = 'sine';
-      kick.frequency.setValueAtTime(style === 'phonk' ? 140 : 105, now);
-      kick.frequency.exponentialRampToValueAtTime(32, now + 0.16);
-      kGain.gain.setValueAtTime(style === 'sad' ? 0.14 : 0.34, now);
-      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      kick.connect(kGain); kGain.connect(audioCtx.destination);
-      kick.start(now); kick.stop(now + 0.19);
+    const freq = rootFreq * ratios[step % ratios.length];
+
+    // 1. Warm Low-Pass Filtered Pad / Chord
+    const padOsc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const padGain = audioCtx.createGain();
+    padOsc.type = mood === 'phonk' ? 'triangle' : 'sine';
+    padOsc.frequency.setValueAtTime(freq, now);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(mood === 'phonk' ? 650 : 900, now);
+
+    padGain.gain.setValueAtTime(0.001, now);
+    padGain.gain.linearRampToValueAtTime(0.16, now + 0.06);
+    padGain.gain.exponentialRampToValueAtTime(0.001, now + (tempoMs / 1000) * 1.8);
+
+    padOsc.connect(filter);
+    filter.connect(padGain);
+    padGain.connect(audioCtx.destination);
+    padOsc.start(now);
+    padOsc.stop(now + (tempoMs / 1000) * 1.9);
+
+    // 2. Deep Warm Sub-Bass on beat 0 & 4
+    if (step % 4 === 0) {
+      const sub = audioCtx.createOscillator();
+      const subGain = audioCtx.createGain();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(mood === 'phonk' ? rootFreq : rootFreq * 0.5, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.25);
+      subGain.gain.setValueAtTime(mood === 'sad' ? 0.12 : 0.28, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      sub.connect(subGain);
+      subGain.connect(audioCtx.destination);
+      sub.start(now);
+      sub.stop(now + 0.3);
     }
-    const osc = audioCtx.createOscillator(), mGain = audioCtx.createGain();
-    osc.type = style === 'phonk' ? 'sawtooth' : style === 'flute' ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(notes[step % notes.length], now);
-    mGain.gain.setValueAtTime(0.14, now);
-    mGain.gain.exponentialRampToValueAtTime(0.001, now + (bpmMs / 1000) * 1.4);
-    osc.connect(mGain); mGain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + (bpmMs / 1000) * 1.5);
     step++;
-  }, bpmMs);
+  }, tempoMs);
 }
 
 function stopAllBgMusic() {
@@ -329,7 +344,7 @@ function uploadCustomSong(e) {
   stopAllBgMusic();
   document.getElementById('bg-music-select').value = 'none';
   bgMusicAudio = new Audio(URL.createObjectURL(file));
-  bgMusicAudio.loop = true; bgMusicAudio.volume = 0.75;
+  bgMusicAudio.loop = true; bgMusicAudio.volume = 0.8;
   document.getElementById('music-status-badge').innerText = '🎧 Custom MP3: ' + file.name.substring(0, 22);
   document.getElementById('active-song-bar').style.display = 'flex';
   if (isPlaying) bgMusicAudio.play();
@@ -408,7 +423,7 @@ function speakMentorOutput() {
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
 /* =========================================================
-   4. REAL AI-POWERED VIDEO PROMPT EDITOR & MOTION GENERATOR
+   4. AI-POWERED VIDEO PROMPT EDITOR & MOTION GENERATOR
    ========================================================= */
 function setupVideoCanvasDimensions() {
   const ratio = document.getElementById('video-aspect').value, c = document.getElementById('shorts-canvas');
@@ -432,9 +447,9 @@ async function applyAIVideoCommand() {
   if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Editing...'; }
 
   const aiEditPrompt =
-    'You are a professional video editor AI. Interpret this user editing instruction: "' + cmdInput + '".\n' +
-    'Return ONLY a valid JSON object (no markdown) with these exact keys:\n' +
-    '{"songQuery": "search keyword for song or empty", "removeSong": false, "preset": "normal|cinema|vivid|bw", "speed": 1.0, "zoom": 100, "brightness": 100, "contrast": 100, "saturation": 100, "titleText": "", "textPos": "bottom|center|top", "textColor": "#facc15"}';
+    'Interpret this video edit command: "' + cmdInput + '".\n' +
+    'Return ONLY a valid JSON object:\n' +
+    '{"mood": "phonk|sad|lofi|romantic|flute|epic|none", "removeSong": false, "preset": "normal|cinema|vivid|bw", "speed": 1.0, "zoom": 100, "titleText": "", "textPos": "bottom|center|top"}';
 
   let aiCfg = null;
   try {
@@ -448,26 +463,24 @@ async function applyAIVideoCommand() {
 
   const lower = cmdInput.toLowerCase();
 
-  if ((aiCfg && aiCfg.removeSong) || /remove song|delete song|গান সরাও|গান বাদ|no music|mute music/.test(lower)) {
+  if ((aiCfg && aiCfg.removeSong) || /remove|delete|সরাও|বাদ|no music/.test(lower)) {
     removeSelectedSong();
   } else {
-    const q = (aiCfg && aiCfg.songQuery) ? aiCfg.songQuery.toLowerCase() : lower;
-    const matchedSong = VIRAL_500_SONGS.find(s => s.label.toLowerCase().includes(q) || s.style.toLowerCase().includes(q));
-    const musicSel = document.getElementById('bg-music-select');
-    if (matchedSong) {
-      renderSongsDropdown(VIRAL_500_SONGS);
-      musicSel.value = matchedSong.id;
-      selectPresetMusic();
-    } else if (/phonk|sigma|tiktok|টিকটক/.test(lower)) {
-      musicSel.value = 'song_1'; selectPresetMusic();
-    } else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ/.test(lower)) {
-      musicSel.value = 'song_53'; selectPresetMusic();
-    } else if (/romantic|love|ভালোবাসা|প্রেম/.test(lower)) {
-      musicSel.value = 'song_261'; selectPresetMusic();
-    } else if (/flute|বাঁশি|বাংলা|folk/.test(lower)) {
-      musicSel.value = 'song_209'; selectPresetMusic();
-    } else if (/gan|song|music|গান|মিউজিক|beat/.test(lower)) {
-      musicSel.value = 'song_105'; selectPresetMusic();
+    const mood = (aiCfg && aiCfg.mood && aiCfg.mood !== 'none') ? aiCfg.mood :
+      (/phonk|sigma|tiktok|টিকটক/.test(lower) ? 'phonk' :
+       /sad|কষ্ট|দুঃখ|বিরহ/.test(lower) ? 'sad' :
+       /romantic|love|ভালোবাসা|প্রেম/.test(lower) ? 'romantic' :
+       /flute|বাঁশি|বাংলা|folk/.test(lower) ? 'flute' :
+       /epic|motivat|travel|ভ্লগ/.test(lower) ? 'epic' :
+       /gan|song|music|গান|মিউজিক|beat|lofi/.test(lower) ? 'lofi' : 'none');
+
+    if (mood !== 'none') {
+      const matched = STUDIO_TRACKS.find(t => t.mood === mood);
+      if (matched) {
+        renderSongsDropdown(STUDIO_TRACKS);
+        document.getElementById('bg-music-select').value = matched.id;
+        selectPresetMusic();
+      }
     }
   }
 
@@ -475,18 +488,13 @@ async function applyAIVideoCommand() {
   document.getElementById('vid-speed').value = Math.max(0.5, Math.min(2.0, spd));
   updateVideoSpeed();
 
-  const preset = (aiCfg && aiCfg.preset) ? aiCfg.preset : (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower) ? 'cinema' : /vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower) ? 'vivid' : /bw|সাদাকালো/.test(lower) ? 'bw' : 'normal');
+  const preset = (aiCfg && aiCfg.preset) ? aiCfg.preset : (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower) ? 'cinema' : /vivid|রঙিন|bright|উজ্জ্বল/.test(lower) ? 'vivid' : /bw|সাদাকালো/.test(lower) ? 'bw' : 'normal');
   applyVideoPreset(preset);
-
-  if (aiCfg && aiCfg.brightness && aiCfg.brightness !== 100) document.getElementById('vid-brightness').value = aiCfg.brightness;
-  if (aiCfg && aiCfg.contrast && aiCfg.contrast !== 100) document.getElementById('vid-contrast').value = aiCfg.contrast;
-  if (aiCfg && aiCfg.saturation && aiCfg.saturation !== 100) document.getElementById('vid-saturation').value = aiCfg.saturation;
 
   const zoom = (aiCfg && aiCfg.zoom && aiCfg.zoom > 100) ? aiCfg.zoom : (/zoom|জুম/.test(lower) ? 125 : 100);
   document.getElementById('vid-zoom').value = Math.max(100, Math.min(150, zoom));
 
   if (aiCfg && aiCfg.textPos) document.getElementById('vid-text-pos').value = aiCfg.textPos;
-  if (aiCfg && aiCfg.textColor) document.getElementById('vid-text-color').value = aiCfg.textColor;
 
   const titleMatch = cmdInput.match(/(?:title|text|লেখা|লিখ|নাম)\s*[:=-]\s*(.+)/i);
   const newTitle = (titleMatch && titleMatch[1]) ? titleMatch[1].trim() : (aiCfg && aiCfg.titleText ? aiCfg.titleText : '');
@@ -640,8 +648,8 @@ function togglePlayPauseVideo() {
     else {
       const mVal = document.getElementById('bg-music-select')?.value;
       if (mVal && mVal !== 'none') {
-        const songObj = VIRAL_500_SONGS.find(s => s.id === mVal) || { style: 'lofi', pitchOffset: 0 };
-        startViralBeatEngine(songObj.style, songObj.pitchOffset);
+        const track = STUDIO_TRACKS.find(s => s.id === mVal) || STUDIO_TRACKS[0];
+        startStudioMusicEngine(track.mood, track.root);
       }
     }
     playSceneAtIndex(currentPlaySceneIndex);
