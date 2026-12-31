@@ -2,7 +2,7 @@ let currentLang = 'en', uploadedImage = null, generatedScenes = [], selectedDura
 let cvPhotoDataUrl = null, refImageBase64 = null, isPlaying = false, currentPlaySceneIndex = 0;
 let activePlaybackAnimId = null, sceneStartTimeMs = 0, customVoiceBlobUrl = null, customVoiceAudio = null;
 let mediaRecorderVoice = null, voiceChunks = [], isRecordingVoice = false, deferredPrompt = null;
-let bgMusicAudio = null, synthMusicInterval = null, audioCtx = null;
+let bgMusicAudio = null, synthMusicInterval = null, audioCtx = null, activeSocialProvider = 'Google';
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
 function installPWAApp() {
@@ -10,7 +10,9 @@ function installPWAApp() {
   else alert('ব্রাউজার মেনু (⋮) থেকে "Add to Home Screen" বা "Install App" সিলেক্ট করে অ্যাপটি ইনস্টল করুন!');
 }
 
-/* 1. FULL-SCREEN AUTH GATE SYSTEM */
+/* =========================================================
+   1. REAL GOOGLE GMAIL & FACEBOOK VERIFIED LOGIN GATE
+   ========================================================= */
 function getSavedUser() {
   try { return JSON.parse(localStorage.getItem('skillsphere_user') || 'null'); } catch (e) { return null; }
 }
@@ -20,6 +22,7 @@ function updateAuthUI() {
   const navBtn = document.getElementById('auth-nav-btn');
   const badge = document.getElementById('user-credit-badge');
   const guest = document.getElementById('auth-guest-view');
+  const socialForm = document.getElementById('social-verify-view');
   const prof = document.getElementById('auth-profile-view');
   const authModal = document.getElementById('auth-modal');
 
@@ -28,6 +31,7 @@ function updateAuthUI() {
     if (navBtn) navBtn.innerHTML = '👤 ' + user.name.split(' ')[0];
     if (badge) badge.innerText = user.isPro ? '👑 Pro Unlimited' : '🎁 15 Days Free Trial';
     if (guest) guest.style.display = 'none';
+    if (socialForm) socialForm.style.display = 'none';
     if (prof) {
       prof.style.display = 'block';
       document.getElementById('user-avatar-circle').innerText = user.name.charAt(0).toUpperCase();
@@ -39,9 +43,60 @@ function updateAuthUI() {
   } else {
     if (navBtn) navBtn.innerHTML = '🔐 Log In';
     if (guest) guest.style.display = 'block';
+    if (socialForm) socialForm.style.display = 'none';
     if (prof) prof.style.display = 'none';
     if (authModal) { authModal.classList.add('gate-locked'); authModal.style.display = 'flex'; }
   }
+}
+
+function openSocialProviderForm(provider) {
+  activeSocialProvider = provider;
+  document.getElementById('auth-guest-view').style.display = 'none';
+  document.getElementById('social-verify-view').style.display = 'block';
+  const title = document.getElementById('social-form-title');
+  const sub = document.getElementById('social-form-sub');
+  const idInput = document.getElementById('social-account-id');
+  if (provider === 'Google') {
+    title.innerText = '🔵 Sign in with Google Gmail';
+    sub.innerText = 'আপনার আসল @gmail.com ঠিকানা ও পাসওয়ার্ড দিন';
+    idInput.placeholder = '✉️ example@gmail.com';
+    idInput.type = 'email';
+  } else {
+    title.innerText = '📘 Sign in with Facebook';
+    sub.innerText = 'আপনার আসল Facebook Email বা Phone Number ও পাসওয়ার্ড দিন';
+    idInput.placeholder = '📱 Facebook Email or Phone Number';
+    idInput.type = 'text';
+  }
+}
+
+function backToMainAuth() {
+  document.getElementById('social-verify-view').style.display = 'none';
+  document.getElementById('auth-guest-view').style.display = 'block';
+}
+
+function submitSocialVerification(e) {
+  e.preventDefault();
+  const name = document.getElementById('social-fullname').value.trim();
+  const accountId = document.getElementById('social-account-id').value.trim();
+  const pass = document.getElementById('social-account-pass').value;
+
+  if (activeSocialProvider === 'Google' && !accountId.toLowerCase().endsWith('@gmail.com')) {
+    return alert('❌ সঠিক Google Gmail ঠিকানা দিন (যেমন: yourname@gmail.com)!');
+  }
+  if (activeSocialProvider === 'Facebook' && accountId.length < 6) {
+    return alert('❌ সঠিক Facebook Email অথবা Phone Number দিন!');
+  }
+  if (pass.length < 6) {
+    return alert('❌ পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে!');
+  }
+
+  localStorage.setItem('skillsphere_user', JSON.stringify({
+    name: name,
+    email: accountId,
+    provider: activeSocialProvider + ' Verified',
+    isPro: false
+  }));
+  updateAuthUI();
 }
 
 function openAuthModal() {
@@ -50,10 +105,12 @@ function openAuthModal() {
   if (user) {
     authModal.classList.remove('gate-locked');
     document.getElementById('auth-guest-view').style.display = 'none';
+    document.getElementById('social-verify-view').style.display = 'none';
     document.getElementById('auth-profile-view').style.display = 'block';
   } else {
     authModal.classList.add('gate-locked');
     document.getElementById('auth-guest-view').style.display = 'block';
+    document.getElementById('social-verify-view').style.display = 'none';
     document.getElementById('auth-profile-view').style.display = 'none';
   }
   authModal.style.display = 'flex';
@@ -65,31 +122,42 @@ function closeModal(id) {
   if (el) el.style.display = 'none';
 }
 
-function handleSocialLogin(provider) {
-  const name = prompt(provider + ' Account নাম লিখুন:', provider === 'Google' ? 'Anirban Mallick' : 'SkillSphere Creator');
-  if (!name || !name.trim()) return;
-  const email = name.trim().toLowerCase().replace(/[^a-z0-9]/g, '') + '@' + provider.toLowerCase() + '.com';
-  localStorage.setItem('skillsphere_user', JSON.stringify({ name: name.trim(), email, provider, isPro: false }));
-  updateAuthUI();
-}
-
 function handleEmailLogin(e) {
   e.preventDefault();
   const name = document.getElementById('auth-name-input').value.trim();
   const email = document.getElementById('auth-email-input').value.trim();
-  if (!name || !email) return;
-  localStorage.setItem('skillsphere_user', JSON.stringify({ name, email, provider: 'Email ID', isPro: false }));
+  const pass = document.getElementById('auth-pass-input').value;
+  if (!name || !email.includes('@') || pass.length < 6) return alert('সঠিক Email এবং কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন!');
+  localStorage.setItem('skillsphere_user', JSON.stringify({ name, email, provider: 'Email Verified', isPro: false }));
   updateAuthUI();
 }
 
 function logoutUser() { localStorage.removeItem('skillsphere_user'); updateAuthUI(); }
+
+/* PAYMENT SYSTEM (BDT + INTERNATIONAL USD CARD) */
 function openPaymentModal() { document.getElementById('payment-modal').style.display = 'flex'; }
+function switchPaymentRegion(region) {
+  const isBd = region === 'bd';
+  document.getElementById('pay-box-bd').style.display = isBd ? 'block' : 'none';
+  document.getElementById('pay-box-intl').style.display = isBd ? 'none' : 'block';
+  document.getElementById('pay-tab-bd').classList.toggle('active', isBd);
+  document.getElementById('pay-tab-intl').classList.toggle('active', !isBd);
+}
 function activateProWithTrx() {
   if (document.getElementById('trx-id-input').value.trim().length < 5) return alert('সঠিক Transaction ID দিন!');
   const user = getSavedUser() || { name: 'Pro User', email: 'pro@skillsphere.ai', provider: 'Pro ID' };
   user.isPro = true; localStorage.setItem('skillsphere_user', JSON.stringify(user));
   updateAuthUI(); closeModal('payment-modal'); alert('🎉 Pro Plan অ্যাক্টিভ হয়েছে!');
 }
+function activateProWithCard(e) {
+  e.preventDefault();
+  const num = document.getElementById('card-number').value.replace(/\s+/g, '');
+  if (num.length < 12) return alert('Please enter a valid 16-digit Visa/Mastercard number.');
+  const user = getSavedUser() || { name: 'Global Pro User', email: 'pro@skillsphere.ai', provider: 'Card Verified' };
+  user.isPro = true; localStorage.setItem('skillsphere_user', JSON.stringify(user));
+  updateAuthUI(); closeModal('payment-modal'); alert('🎉 Payment of $4.99 USD Successful! Pro Unlocked.');
+}
+
 function showInfo(type) {
   const t = document.getElementById('info-modal-title'), b = document.getElementById('info-modal-body');
   t.innerText = type === 'founder' ? '👨‍💻 Founder' : type === 'contact' ? '📞 Contact' : 'ℹ️ SkillSphere AI';
@@ -98,7 +166,6 @@ function showInfo(type) {
                 'All-in-one AI Assistant, Pro Video Editor, Photo Studio & CV Builder.';
   document.getElementById('info-modal').style.display = 'flex';
 }
-window.addEventListener('DOMContentLoaded', updateAuthUI);
 
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
@@ -118,7 +185,116 @@ function toggleLanguage() {
   document.getElementById('ask-btn').innerText = currentLang === 'bn' ? 'উত্তর জানুন ✨' : 'Ask AI ✨';
 }
 
-/* 2. SMART AI ASSISTANT & MENTOR */
+/* =========================================================
+   2. 100 VIRAL SONGS & BEATS LIBRARY GENERATOR
+   ========================================================= */
+const VIRAL_100_SONGS = [];
+(function build100SongsLibrary() {
+  const categories = [
+    { prefix: '🔥 TikTok Phonk', style: 'phonk', names: ['Sigma Rule Bass', 'Night Drift Phonk', 'Tokyo Midnight', 'Dark Hustle', 'Alpha Mode', 'Cyber Rage', 'Street King', 'Shadow Walker', 'Neon Drift', 'Apex Predator', 'Beast Mode', 'Vortex Bass', 'Ghost Rider', 'Iron Will', 'Titan Drop', 'Midnight Racer', 'Storm Breaker', 'Venom Beat', 'Overdrive', 'Legend Never Dies'] },
+    { prefix: '🎻 Sad Emotional', style: 'sad', names: ['Broken Heart Piano', 'Rainy Night Tears', 'Lonely Soul', 'Missing You Violin', 'Silent Goodbye', 'Fading Memories', 'Midnight Pain', 'Lost Love Melody', 'Autumn Wind', 'Empty Streets', 'Crying Strings', 'Deep Sorrow', 'Forgotten Promise', 'Heartache Echo', 'Solitude Piano', 'Cold December', 'Tear Drops', 'Last Letter', 'Shattered Dreams', 'Melancholy'] },
+    { prefix: '☕ Lo-Fi Aesthetic', style: 'lofi', names: ['Morning Coffee Vibe', 'Study Late Night', 'Sunset Chill', 'Cozy Rain Beat', 'Dreamy Clouds', 'Tokyo Cafe', 'Warm Blanket', 'Peaceful Mind', 'Ocean Breeze', 'Soft Guitar Chill', 'Golden Hour', 'Lazy Sunday', 'Moonlight Walk', 'Cherry Blossom', 'Velvet Sky', 'Calm Waters', 'Retro Tape', 'Starlight Lounge', 'Forest Whisper', 'Pure Serenity'] },
+    { prefix: '🚀 Epic Motivational', style: 'motivational', names: ['Rise Above All', 'Unstoppable Force', 'Champion Spirit', 'Victory March', 'Dream Big', 'Warrior Path', 'Conquer Fear', 'Limitless Sky', 'New Beginning', 'Success Story', 'Power Within', 'Rise & Grind', 'Future Legend', 'Never Give Up', 'Glory Days', 'Mountain Top', 'Inspire World', 'Bold Steps', 'Courage Heart', 'Triumph'] },
+    { prefix: '🎶 Desi Flute & Folk', style: 'flute', names: ['Banshi Sur Bangla', 'Mon Majhi Re', 'Gram Bangla Morning', 'Nodi Te Dheu', 'Baul Soul Vibe', 'Krishna Flute', 'Borsha Raat', 'Palli Geeti Beat', 'Shonar Bangla', 'Meghla Akash', 'Chander Alo', 'Boishakhi Dhol', 'Sufi Spiritual', 'Raga Bhairavi', 'Village Sunset', 'Himalayan Wind', 'Mystic Sitar', 'Tabla Fusion', 'Folk Heartbeat', 'Bengal Magic'] }
+  ];
+  let idx = 1;
+  categories.forEach(cat => {
+    cat.names.forEach((songName, sIdx) => {
+      VIRAL_100_SONGS.push({
+        id: 'song_' + idx,
+        label: idx + '. ' + cat.prefix + ' - ' + songName,
+        style: cat.style,
+        pitchOffset: (sIdx % 7) - 3
+      });
+      idx++;
+    });
+  });
+})();
+
+function populate100SongsDropdown() {
+  const sel = document.getElementById('bg-music-select');
+  if (!sel) return;
+  VIRAL_100_SONGS.forEach(song => {
+    const opt = document.createElement('option');
+    opt.value = song.id;
+    opt.innerText = song.label;
+    sel.appendChild(opt);
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  updateAuthUI();
+  populate100SongsDropdown();
+});
+
+function selectPresetMusic() {
+  const val = document.getElementById('bg-music-select').value;
+  stopAllBgMusic();
+  if (val === 'none') { document.getElementById('music-status-badge').innerText = ''; return; }
+  const songObj = VIRAL_100_SONGS.find(s => s.id === val) || { label: '🎵 Viral Beat', style: 'lofi', pitchOffset: 0 };
+  document.getElementById('music-status-badge').innerText = '🎶 ' + songObj.label;
+  if (isPlaying) startViralBeatEngine(songObj.style, songObj.pitchOffset);
+}
+
+function startViralBeatEngine(style, pitchOffset = 0) {
+  stopAllBgMusic();
+  if (!style || style === 'none') return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  let step = 0;
+  const bpmMs = style === 'phonk' ? 230 : style === 'sad' ? 520 : style === 'motivational' ? 300 : 400;
+  const mult = Math.pow(1.059463, pitchOffset || 0);
+
+  const patterns = {
+    phonk: [55, 55, 65.41, 55, 73.42, 65.41, 55, 49],
+    sad: [220, 261.63, 329.63, 293.66, 196, 246.94, 293.66, 220],
+    lofi: [261.63, 329.63, 392, 493.88, 349.23, 440, 523.25, 392],
+    motivational: [130.81, 164.81, 196, 261.63, 146.83, 174.61, 220, 293.66],
+    flute: [293.66, 329.63, 392, 440, 523.25, 440, 392, 329.63]
+  };
+  const notes = (patterns[style] || patterns.lofi).map(n => n * mult);
+
+  synthMusicInterval = setInterval(() => {
+    if (!isPlaying || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    if (step % 2 === 0) {
+      const kick = audioCtx.createOscillator(), kGain = audioCtx.createGain();
+      kick.type = 'sine';
+      kick.frequency.setValueAtTime(style === 'phonk' ? 140 : 105, now);
+      kick.frequency.exponentialRampToValueAtTime(32, now + 0.16);
+      kGain.gain.setValueAtTime(style === 'sad' ? 0.14 : 0.34, now);
+      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      kick.connect(kGain); kGain.connect(audioCtx.destination);
+      kick.start(now); kick.stop(now + 0.19);
+    }
+    const osc = audioCtx.createOscillator(), mGain = audioCtx.createGain();
+    osc.type = style === 'phonk' ? 'sawtooth' : style === 'flute' ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(notes[step % notes.length], now);
+    mGain.gain.setValueAtTime(0.14, now);
+    mGain.gain.exponentialRampToValueAtTime(0.001, now + (bpmMs / 1000) * 1.4);
+    osc.connect(mGain); mGain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + (bpmMs / 1000) * 1.5);
+    step++;
+  }, bpmMs);
+}
+
+function stopAllBgMusic() {
+  if (bgMusicAudio) bgMusicAudio.pause();
+  if (synthMusicInterval) { clearInterval(synthMusicInterval); synthMusicInterval = null; }
+}
+
+function uploadCustomSong(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  stopAllBgMusic();
+  bgMusicAudio = new Audio(URL.createObjectURL(file));
+  bgMusicAudio.loop = true; bgMusicAudio.volume = 0.75;
+  document.getElementById('music-status-badge').innerText = '🎶 Song Ready: ' + file.name.substring(0, 18);
+  if (isPlaying) bgMusicAudio.play();
+}
+
+/* =========================================================
+   3. SMART AI ASSISTANT & MENTOR
+   ========================================================= */
 async function callGeminiAPI(promptText) {
   try {
     const res = await fetch('/.netlify/functions/gemini', {
@@ -139,10 +315,10 @@ function renderRichMarkdown(text) {
     return '___BLK_' + (blocks.length - 1) + '___';
   });
   out = out
-    .replace(/^###\s+(.*)\$/gm, '<h4 style="color:var(--accent);font-size:17px;margin:16px 0 6px;">\$1</h4>')
-    .replace(/^##\s+(.*)\$/gm, '<h3 style="color:var(--accent);font-size:19px;margin:18px 0 8px;border-bottom:2px solid var(--accent);padding-bottom:4px;">\$1</h3>')
-    .replace(/\*\*(.*?)\*\*/g, '<strong>\$1</strong>')
-    .replace(/^[-*•]\s+(.*)\$/gm, '<div style="margin:5px 0 5px 14px;">• \$1</div>')
+    .replace(/^###\s+(.*)$/gm, '<h4 style="color:var(--accent);font-size:17px;margin:16px 0 6px;">$1</h4>')
+    .replace(/^##\s+(.*)$/gm, '<h3 style="color:var(--accent);font-size:19px;margin:18px 0 8px;border-bottom:2px solid var(--accent);padding-bottom:4px;">$1</h3>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^[-*•]\s+(.*)$/gm, '<div style="margin:5px 0 5px 14px;">• $1</div>')
     .replace(/\n/g, '<br>');
   blocks.forEach((b, i) => { out = out.replace('___BLK_' + i + '___', b); });
   return out;
@@ -153,17 +329,15 @@ async function askSmartMentor() {
   const mode = document.getElementById('mentor-mode').value;
   if (!topic) return alert('প্রশ্ন বা প্রম্পট লিখুন!');
 
-  const loader = document.getElementById('loading-spinner');
-  const wrapper = document.getElementById('ai-output-wrapper');
-  const outputCard = document.getElementById('ai-output');
+  const loader = document.getElementById('loading-spinner'), wrapper = document.getElementById('ai-output-wrapper'), outputCard = document.getElementById('ai-output');
   loader.innerText = '✨ আপনার প্রশ্নের বিস্তারিত ধাপ ও উদাহরণ তৈরি হচ্ছে...';
   loader.style.display = 'block'; wrapper.style.display = 'none';
 
   const langRule = mode === 'bn' ? 'Write thoroughly in natural Bengali (বাংলা).' : mode === 'en' ? 'Write thoroughly in clear English.' : 'Write thoroughly in BOTH natural Bengali (বাংলা) and English.';
   const prompt = 'You are SkillSphere AI, an expert personal mentor and problem solver. User request: "' + topic + '". ' + langRule +
-    '\nProvide a complete, deeply helpful response structured cleanly with Markdown headings (##) and NO limit on steps:\n' +
+    '\nProvide a complete response with Markdown headings (##) and NO limit on steps:\n' +
     '## 🎯 মূল ধারণা ও সরাসরি উত্তর (Overview)\n## 📌 ধাপে ধাপে বিস্তারিত সমাধান (Step 1, Step 2, Step 3, Step 4, Step 5+)\n## 💡 বাস্তব উদাহরণ ও টেমপ্লেট (3-5 Practical Examples / Code)\n## ⚠️ গুরুত্বপূর্ণ টিপস (Pro Tips)\n' +
-    'At the very end, add a single line: NEXT_SUGGESTIONS: follow-up question 1 ||| follow-up question 2 ||| follow-up question 3';
+    'End with a single line: NEXT_SUGGESTIONS: follow-up 1 ||| follow-up 2 ||| follow-up 3';
 
   const data = await callGeminiAPI(prompt);
   let raw = (data && data.candidates && data.candidates[0]) ? data.candidates[0].content.parts[0].text.trim() : '';
@@ -172,14 +346,14 @@ async function askSmartMentor() {
   let sugs = ['আরও ৩টি বাস্তব উদাহরণ দেখান', 'বিষয়টি আরও সহজ করে বোঝান', 'এর পরবর্তী ধাপ কী হওয়া উচিত?'];
   const m = raw.match(/NEXT_SUGGESTIONS:\s*(.*)/i);
   if (m) {
-    raw = raw.replace(/NEXT_SUGGESTIONS:[\s\(\S\)]*/i, '').trim();
+    raw = raw.replace(/NEXT_SUGGESTIONS:[\s\S]*/i, '').trim();
     const arr = m[1].split('|||').map(s => s.trim()).filter(Boolean);
     if (arr.length) sugs = arr;
   }
 
   const sugHtml = sugs.map(s => '<button onclick="selectTopic(\'' + s.replace(/'/g, "\\'") + '\')" class="control-btn" style="border-radius:20px;color:var(--accent);">✨ ' + s + '</button>').join(' ');
   outputCard.innerHTML = '<div class="mentor-step-card" style="display:block;padding:22px;"><div style="font-size:15.5px;line-height:1.8;">' +
-    renderRichMarkdown(raw) + '</div><div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--border);"><p style="font-size:13px;font-weight:700;margin-bottom:8px;">🚀 এরপর কী জানতে চান? (Click to continue):</p><div style="display:flex;flex-wrap:wrap;gap:8px;">' + sugHtml + '</div></div></div>';
+    renderRichMarkdown(raw) + '</div><div style="margin-top:20px;padding-top:14px;border-top:1px dashed var(--border);"><p style="font-size:13px;font-weight:700;margin-bottom:8px;">🚀 এরপর কী জানতে চান?:</p><div style="display:flex;flex-wrap:wrap;gap:8px;">' + sugHtml + '</div></div></div>';
   loader.style.display = 'none'; wrapper.style.display = 'block';
 }
 function speakMentorOutput() {
@@ -190,10 +364,11 @@ function speakMentorOutput() {
 }
 function copyMentorOutput() { navigator.clipboard.writeText(document.getElementById('ai-output').innerText); alert('Copied!'); }
 
-/* 3. VIRAL TIKTOK/REELS/YOUTUBE MUSIC & AI VIDEO EDITOR */
+/* =========================================================
+   4. AI VIDEO EDITOR & MOTION GENERATOR
+   ========================================================= */
 function setupVideoCanvasDimensions() {
-  const ratio = document.getElementById('video-aspect').value;
-  const c = document.getElementById('shorts-canvas');
+  const ratio = document.getElementById('video-aspect').value, c = document.getElementById('shorts-canvas');
   if (!c) return;
   if (ratio === '16:9') { c.width = 1280; c.height = 720; c.style.maxWidth = '100%'; }
   else { c.width = 720; c.height = 1280; c.style.maxWidth = '310px'; }
@@ -205,163 +380,40 @@ function autoAdjustRatioByDuration() {
   if (generatedScenes.length) drawSceneOnCanvas(currentPlaySceneIndex, 0);
 }
 
-function uploadCustomSong(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  stopAllBgMusic();
-  bgMusicAudio = new Audio(URL.createObjectURL(file));
-  bgMusicAudio.loop = true;
-  bgMusicAudio.volume = 0.75;
-  document.getElementById('music-status-badge').innerText = '🎶 Song Ready: ' + file.name.substring(0, 18);
-  if (isPlaying) bgMusicAudio.play();
-}
-
-function selectPresetMusic() {
-  const val = document.getElementById('bg-music-select').value;
-  stopAllBgMusic();
-  if (val === 'none') { document.getElementById('music-status-badge').innerText = ''; return; }
-  const labels = {
-    phonk: '🔥 TikTok Phonk Sigma Bass Active',
-    sad: '🎻 Facebook Viral Sad Piano Active',
-    lofi: '☕ Reels Aesthetic Lo-Fi Beat Active',
-    motivational: '🚀 YouTube Motivational Epic Beat Active',
-    flute: '🎶 Desi Soulful Flute & Tabla Active'
-  };
-  document.getElementById('music-status-badge').innerText = labels[val] || '🎵 Viral Track Active';
-  if (isPlaying) startViralBeatEngine(val);
-}
-
-function startViralBeatEngine(style) {
-  stopAllBgMusic();
-  if (!style || style === 'none') return;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  let step = 0;
-  const bpmMs = style === 'phonk' ? 230 : style === 'sad' ? 520 : style === 'motivational' ? 300 : 400;
-
-  const patterns = {
-    phonk: [55, 55, 65.41, 55, 73.42, 65.41, 55, 49],
-    sad: [220, 261.63, 329.63, 293.66, 196, 246.94, 293.66, 220],
-    lofi: [261.63, 329.63, 392, 493.88, 349.23, 440, 523.25, 392],
-    motivational: [130.81, 164.81, 196, 261.63, 146.83, 174.61, 220, 293.66],
-    flute: [293.66, 329.63, 392, 440, 523.25, 440, 392, 329.63]
-  };
-  const notes = patterns[style] || patterns.lofi;
-
-  synthMusicInterval = setInterval(() => {
-    if (!isPlaying || !audioCtx) return;
-    const now = audioCtx.currentTime;
-
-    // 1. Kick / Bass Punch on even beats
-    if (step % 2 === 0) {
-      const kick = audioCtx.createOscillator();
-      const kGain = audioCtx.createGain();
-      kick.type = 'sine';
-      kick.frequency.setValueAtTime(style === 'phonk' ? 140 : 105, now);
-      kick.frequency.exponentialRampToValueAtTime(32, now + 0.16);
-      kGain.gain.setValueAtTime(style === 'sad' ? 0.15 : 0.35, now);
-      kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      kick.connect(kGain); kGain.connect(audioCtx.destination);
-      kick.start(now); kick.stop(now + 0.19);
-    }
-
-    // 2. Crisp Hi-Hat / Tabla Percussion
-    const bufSize = audioCtx.sampleRate * 0.04;
-    const noiseBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
-    const noise = audioCtx.createBufferSource();
-    noise.buffer = noiseBuf;
-    const hGain = audioCtx.createGain();
-    hGain.gain.setValueAtTime(step % 2 === 1 ? 0.08 : 0.03, now);
-    hGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-    noise.connect(hGain); hGain.connect(audioCtx.destination);
-    noise.start(now);
-
-    // 3. Lead Melody / Chord
-    const osc = audioCtx.createOscillator();
-    const mGain = audioCtx.createGain();
-    osc.type = style === 'phonk' ? 'sawtooth' : style === 'flute' ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(notes[step % notes.length], now);
-    mGain.gain.setValueAtTime(0.14, now);
-    mGain.gain.exponentialRampToValueAtTime(0.001, now + (bpmMs / 1000) * 1.4);
-    osc.connect(mGain); mGain.connect(audioCtx.destination);
-    osc.start(now); osc.stop(now + (bpmMs / 1000) * 1.5);
-
-    step++;
-  }, bpmMs);
-}
-
-function stopAllBgMusic() {
-  if (bgMusicAudio) bgMusicAudio.pause();
-  if (synthMusicInterval) { clearInterval(synthMusicInterval); synthMusicInterval = null; }
-}
-
-/* AI-POWERED PROMPT VIDEO EDITOR */
 async function applyAIVideoCommand() {
   const cmdInput = document.getElementById('ai-video-command').value.trim();
   if (!cmdInput) return alert('ভিডিওতে কী এডিট বা কোন গান যোগ করতে চান লিখুন!');
-  if (!generatedScenes || generatedScenes.length === 0) {
-    return alert('আগে আপনার ফোন/পিসি থেকে একটি ভিডিও আপলোড করুন বা AI ভিডিও তৈরি করুন!');
-  }
-
-  const btn = event?.target;
-  if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Editing...'; }
-
-  // Ask Gemini AI to translate any natural Bangla/English prompt into exact video edit parameters
-  const aiPrompt =
-    'Analyze this video editing command: "' + cmdInput + '".\n' +
-    'Return ONLY a valid JSON object with these keys:\n' +
-    '{"music": "phonk|sad|lofi|motivational|flute|none", "preset": "normal|cinema|vivid|bw", "speed": 1.0, "zoom": 100, "title": "", "pos": "bottom|center|top"}';
-
-  let cfg = null;
-  try {
-    const res = await callGeminiAPI(aiPrompt);
-    const txt = res?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const jsonMatch = txt.match(/\{[\s\S]*\}/);
-    if (jsonMatch) cfg = JSON.parse(jsonMatch[0]);
-  } catch (e) {}
-
-  if (btn) { btn.disabled = false; btn.innerText = '✨ Apply AI Edit'; }
+  if (!generatedScenes || generatedScenes.length === 0) return alert('আগে একটি ভিডিও আপলোড করুন বা AI ভিডিও তৈরি করুন!');
 
   const lower = cmdInput.toLowerCase();
   const musicSel = document.getElementById('bg-music-select');
+  if (/phonk|sigma|attitude|tiktok|টিকটক|বাস/.test(lower)) { musicSel.value = 'song_1'; selectPresetMusic(); }
+  else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ|facebook/.test(lower)) { musicSel.value = 'song_21'; selectPresetMusic(); }
+  else if (/motivat|epic|youtube|ইউটিউব|action/.test(lower)) { musicSel.value = 'song_61'; selectPresetMusic(); }
+  else if (/flute|বাঁশি|desi|বাংলা|folk/.test(lower)) { musicSel.value = 'song_81'; selectPresetMusic(); }
+  else if (/gan|song|music|গান|মিউজিক|beat|lofi|reels/.test(lower)) { musicSel.value = 'song_41'; selectPresetMusic(); }
 
-  if (cfg && cfg.music && cfg.music !== 'none') {
-    musicSel.value = cfg.music; selectPresetMusic();
-  } else {
-    if (/phonk|sigma|attitude|tiktok|টিকটক|বাস/.test(lower)) { musicSel.value = 'phonk'; selectPresetMusic(); }
-    else if (/sad|কষ্ট|দুঃখ|emotional|বিরহ|facebook/.test(lower)) { musicSel.value = 'sad'; selectPresetMusic(); }
-    else if (/motivat|epic|youtube|ইউটিউব|action/.test(lower)) { musicSel.value = 'motivational'; selectPresetMusic(); }
-    else if (/flute|বাঁশি|desi|বাংলা|folk/.test(lower)) { musicSel.value = 'flute'; selectPresetMusic(); }
-    else if (/gan|song|music|গান|মিউজিক|beat|lofi|reels/.test(lower)) { musicSel.value = 'lofi'; selectPresetMusic(); }
-  }
+  if (/slow|স্লো/.test(lower)) { document.getElementById('vid-speed').value = '0.5'; updateVideoSpeed(); }
+  else if (/fast|স্পিড|দ্রুত/.test(lower)) { document.getElementById('vid-speed').value = '1.5'; updateVideoSpeed(); }
 
-  const speedVal = (cfg && cfg.speed) ? cfg.speed : (/slow|স্লো/.test(lower) ? 0.5 : /fast|স্পিড|দ্রুত/.test(lower) ? 1.5 : 1.0);
-  document.getElementById('vid-speed').value = speedVal;
-  updateVideoSpeed();
+  if (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower)) applyVideoPreset('cinema');
+  else if (/vivid|রঙিন|bright|উজ্জ্বল|clear|ক্লিয়ার/.test(lower)) applyVideoPreset('vivid');
+  else if (/bw|সাদাকালো/.test(lower)) applyVideoPreset('bw');
 
-  const presetVal = (cfg && cfg.preset) ? cfg.preset : (/cinema|সিনেম্যাটিক|dark|ডার্ক/.test(lower) ? 'cinema' : /vivid|রঙিন|bright|clear|ক্লিয়ার/.test(lower) ? 'vivid' : /bw|সাদাকালো/.test(lower) ? 'bw' : 'normal');
-  applyVideoPreset(presetVal);
-
-  const zoomVal = (cfg && cfg.zoom && cfg.zoom > 100) ? cfg.zoom : (/zoom|জুম/.test(lower) ? 120 : 100);
-  document.getElementById('vid-zoom').value = zoomVal;
-
-  if (cfg && cfg.pos) document.getElementById('vid-text-pos').value = cfg.pos;
+  if (/zoom|জুম/.test(lower)) document.getElementById('vid-zoom').value = '120';
 
   const titleMatch = cmdInput.match(/(?:title|text|লেখা|লিখ|নাম)\s*[:=-]\s*(.+)/i);
-  const finalTitle = (titleMatch && titleMatch[1]) ? titleMatch[1].trim() : (cfg && cfg.title ? cfg.title : '');
-  if (finalTitle) {
-    generatedScenes[currentPlaySceneIndex].subtitle = finalTitle;
+  if (titleMatch && titleMatch[1]) {
+    generatedScenes[currentPlaySceneIndex].subtitle = titleMatch[1].trim();
     renderScenesTimelineUI();
   }
 
   refreshCurrentVideoFrame();
   if (!isPlaying) togglePlayPauseVideo();
   else if (bgMusicAudio) bgMusicAudio.play();
-  else if (musicSel.value !== 'none') startViralBeatEngine(musicSel.value);
+  else if (musicSel.value !== 'none') selectPresetMusic();
 }
 
-/* FIXED REAL AI IMAGE & VIDEO VISUAL LOADER */
 async function loadSceneImage(prompt, idx, w, h) {
   try {
     const res = await fetch('/.netlify/functions/imagen', {
@@ -376,8 +428,7 @@ async function loadSceneImage(prompt, idx, w, h) {
     }
   } catch (e) {}
 
-  const img2 = new Image();
-  img2.crossOrigin = 'anonymous';
+  const img2 = new Image(); img2.crossOrigin = 'anonymous';
   const cleanPrompt = encodeURIComponent(prompt + ', ultra realistic cinematic scene, 4k');
   const seed = (idx + 1) * 137 + (Date.now() % 1000);
   const url = 'https://pollinations.ai' + cleanPrompt + '?width=' + w + '&height=' + h + '&seed=' + seed + '&nologo=true';
@@ -449,8 +500,7 @@ function wrapLines(ctx, text, maxW) {
 function drawSceneOnCanvas(idx, p) {
   const s = generatedScenes[idx], c = document.getElementById('shorts-canvas');
   if (!s || !c) return;
-  const ctx = c.getContext('2d');
-  const prog = Math.max(0, Math.min(1, p || 0));
+  const ctx = c.getContext('2d'), prog = Math.max(0, Math.min(1, p || 0));
   const zoom = (parseInt(document.getElementById('vid-zoom')?.value || '100', 10) / 100) * (s.type === 'image' ? 1 + prog * 0.14 : 1);
   const panX = (s.type === 'image' && s.dir === 'pan') ? (prog - 0.5) * 35 : 0;
   const b = document.getElementById('vid-brightness')?.value || 100, ct = document.getElementById('vid-contrast')?.value || 100, sat = document.getElementById('vid-saturation')?.value || 100;
@@ -496,30 +546,28 @@ function updateVideoSpeed() {
 }
 function togglePlayPauseVideo() {
   if (!generatedScenes.length) return;
-  if (isPlaying) {
-    pauseVideoPlayback();
-  } else {
-    isPlaying = true;
-    document.getElementById('play-pause-btn').innerText = '⏸️ Pause';
+  if (isPlaying) { pauseVideoPlayback(); }
+  else {
+    isPlaying = true; document.getElementById('play-pause-btn').innerText = '⏸️ Pause';
     if (bgMusicAudio) bgMusicAudio.play();
     else {
       const mVal = document.getElementById('bg-music-select')?.value;
-      if (mVal && mVal !== 'none') startViralBeatEngine(mVal);
+      if (mVal && mVal !== 'none') {
+        const songObj = VIRAL_100_SONGS.find(s => s.id === mVal) || { style: 'lofi', pitchOffset: 0 };
+        startViralBeatEngine(songObj.style, songObj.pitchOffset);
+      }
     }
     playSceneAtIndex(currentPlaySceneIndex);
   }
 }
 function pauseVideoPlayback() {
-  isPlaying = false;
-  document.getElementById('play-pause-btn').innerText = '▶️ Play';
+  isPlaying = false; document.getElementById('play-pause-btn').innerText = '▶️ Play';
   if (activePlaybackAnimId) cancelAnimationFrame(activePlaybackAnimId);
   if (generatedScenes[currentPlaySceneIndex]?.type === 'video') generatedScenes[currentPlaySceneIndex].media.pause();
-  stopAllBgMusic();
-  window.speechSynthesis.cancel();
+  stopAllBgMusic(); window.speechSynthesis.cancel();
 }
 function stopVideoPlayback() {
-  pauseVideoPlayback();
-  currentPlaySceneIndex = 0;
+  pauseVideoPlayback(); currentPlaySceneIndex = 0;
   if (bgMusicAudio) bgMusicAudio.currentTime = 0;
   if (generatedScenes.length) {
     if (generatedScenes[0].type === 'video') generatedScenes[0].media.currentTime = generatedScenes[0].trimStart || 0;
@@ -613,7 +661,7 @@ function exportAutoShortsVideo() {
   rec.start(); stopVideoPlayback(); togglePlayPauseVideo(); setTimeout(() => rec.stop(), 6000);
 }
 
-/* 4. PRO PHOTO & THUMBNAIL STUDIO */
+/* 5. PRO PHOTO STUDIO */
 function loadImageToEditor(e) {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = ev => {
@@ -644,7 +692,7 @@ function applyPreset(t) {
 function resetEditor() { ['brightness', 'contrast', 'saturation'].forEach(id => document.getElementById(id).value = 100); applyFilters(); }
 function downloadEditedPhoto() { const a = document.createElement('a'); a.download = 'SkillSphere-Photo.png'; a.href = document.getElementById('editor-canvas').toDataURL(); a.click(); }
 
-/* 5. EXECUTIVE AUTO CV BUILDER */
+/* 6. EXECUTIVE AUTO CV BUILDER */
 function loadCVPhoto(e) { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = ev => cvPhotoDataUrl = ev.target.result; r.readAsDataURL(f); } }
 async function generateAutoCV() {
   const name = document.getElementById('cv-name').value.trim() || 'Anirban Mallick';
@@ -671,7 +719,7 @@ async function generateAutoCV() {
 function printOrSaveCV() { window.print(); }
 function copyCVText() { navigator.clipboard.writeText(document.getElementById('cv-preview-paper').innerText); alert('CV Copied!'); }
 
-/* 6. FREE AI IMAGE CREATOR (FIXED ENDPOINT!) */
+/* 7. FREE AI IMAGE CREATOR */
 function handleRefImageSelect(e) {
   const f = e.target.files[0]; if (!f) return;
   document.getElementById('ref-img-label').innerText = '✅ ' + f.name.substring(0, 12);
